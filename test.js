@@ -104,16 +104,45 @@ const J = (as) => G.judge(as.map((a, p) => ({ p, a })));
   t('勝者の札は手札に戻る（親なので巳に2枚取られて10枚）', s.hands[0].length === 10 && evs(s, 'snake').filter((x) => x.q === 0).length === 2 && evs(s, 'back').some((x) => x.p === 0) && evs(s, 'snake').some((x) => x.q === 0), s.hands[0].length);
   t('負けた人は捨てて1枚引く（巳は奪い、丑は得点）', s.hands[1].length === 12 - 1 - 1 + 1 && s.discard.length >= 1, [s.hands[1].length]);
 }
-{ // 丑: 負けても5点。捨て札にしない
+{ // 丑: 負けても +5 点。出した丑はふつうに捨て山へ
   const s = setup({ oya: 1, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: DECK() });
   playAll(s, [USHI, INO, HITSUJI, INU]);
-  t('丑: 負けた丑が5点の得点札になる', G.total(s, 0) === 5 && s.score[0].length === 1 && s.score[0][0].a === USHI);
-  t('丑: 捨て札にならず、補充は1枚引く', !s.discard.some((c) => c.a === USHI && c.o === 0) && s.hands[0].length === 12);
+  t('丑: 負けても5点の点の札をもらう', G.total(s, 0) === 5 && s.score[0].length === 1 && s.score[0][0].tok && evs(s, 'ushi').length === 1);
+  t('丑: 出した丑は捨て山へ、負けたので1枚引く', s.discard.some((c) => c.a === USHI && c.o === 0) && s.hands[0].length === 12);
 }
-{ // 丑: 午がいれば得点にならない
+{ // 丑: 勝っても +5 点（賞札＋5点）
+  const s = setup({ oya: 1, hands: [FILL, FILL, FILL, FILL], prize: [TORA], deck: DECK() });
+  playAll(s, [USHI, NE, NE, NE]);
+  t('丑: 勝つと賞札（寅3）＋5点＝8点、丑は手札に戻る', last(s).win === 0 && G.total(s, 0) === 8 && s.hands[0].length === 12, G.total(s, 0));
+  t('丑: 5点は賞札を取った後（局の最後）にもらう', evs(s, 'ushi')[0].seq > evs(s, 'take')[0].seq);
+}
+{ // 丑・戌: 相手の能力を受けない（午に封じられない）
   const s = setup({ oya: 1, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: DECK() });
   playAll(s, [USHI, UMA, NE, INO]);
-  t('丑: 午がいると能力なし（得点札にならない）', s.score[0].length === 0);
+  t('丑: 午がいても能力は残る（5点）', G.total(s, 0) === 5);
+  const j = J([INU, UMA, NE, TORA]);
+  t('戌: 午がいても能力は残る（寅は封じられる）', j.umaOn && j.abil[0] && !j.abil[3] && j.pw[3] === 3, j);
+}
+{ // 申: 場の丑・戌はまねできない。賞札の丑はまねできる
+  const s = setup({ oya: 0, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: DECK() });
+  playAll(s, [SARU, USHI, TORA, MI]);
+  t('申: 場の丑は化ける先に入らない', s.phase === 'saru' && !s.pend.opts.includes(USHI) && s.pend.opts.includes(TORA), s.pend && s.pend.opts);
+  const s2 = setup({ oya: 0, hands: [FILL, FILL, FILL, FILL], prize: [USHI], deck: DECK() });
+  playAll(s2, [SARU, INU, TORA, MI]);
+  t('申: 賞札の丑には化けられる・場の戌は入らない', s2.phase === 'saru' && s2.pend.opts.includes(USHI) && !s2.pend.opts.includes(INU), s2.pend && s2.pend.opts);
+}
+{ // 酉: 山の1枚目を見て、賞札をどちらにするか選ぶ（選ばなかった方は捨て山へ）
+  const s = setup({ oya: 0, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: [NE, INO] });
+  playAll(s, [TORI, NE, TORA, MI]);
+  t('酉: 選ぶ番になり、めくった札（亥）が見える', s.phase === 'tori' && s.pend.p === 0 && s.pend.nw.a === INO && s.pend.old.a === NE, s.pend);
+  G.apply(s, { type: 'tori', redraw: true });
+  const e = evs(s, 'tori')[0];
+  t('酉: めくった亥を選ぶと、賞札が亥になり、子は捨て山へ', e.redraw && e.nw.a === INO && s.score[last(s).win].some((c) => c.id === e.nw.id) && !s.score[last(s).win].some((c) => c.id === e.old.id), e);
+  const s2 = setup({ oya: 0, hands: [FILL, FILL, FILL, FILL], prize: [INO], deck: [NE, NE] });
+  playAll(s2, [TORI, NE, TORA, MI]);
+  G.apply(s2, { type: 'tori', redraw: false });
+  const e2 = evs(s2, 'tori')[0];
+  t('酉: 今の賞札のままにすると、めくった札は捨て山へ', !e2.redraw && s2.score[last(s2).win].some((c) => c.id === e2.old.id) && !s2.score[last(s2).win].some((c) => c.id === e2.nw.id), e2);
 }
 { // 寅: 勝てば相手の手札を捨てさせる。丑は選べない
   const s = setup({ oya: 0, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: DECK() });
@@ -205,10 +234,11 @@ const J = (as) => G.judge(as.map((a, p) => ({ p, a })));
   playAll(s2, [INO, INO, NE, NE]);
   t('全員相殺: 全員捨てるだけで11枚', s2.hands.every((h) => h.length === 11) && s2.carry, s2.hands.map((h) => h.length));
 }
-{ // 手札は3枚を下回らない
-  const s = setup({ oya: 0, hands: [[INO, NE, USHI], [INO, NE, USHI], [TORA, MI, UMA], [USAGI, MI, UMA]], prize: [NE], deck: DECK() });
+{ // 手札が0枚になった時だけ、山から1枚引く（3枚を保つ決まりはなくした）
+  const s = setup({ oya: 0, hands: [[INO], [INO], [TORA, MI], [USAGI, MI]], prize: [NE], deck: DECK() });
   playAll(s, [INO, INO, TORA, USAGI]);
-  t('相殺されて2枚になった人は、3枚まで引く', s.hands[0].length === 3 && s.hands[1].length === 3 && evs(s, 'draw').filter((e) => e.why === 'keep').length === 2, s.hands.map((h) => h.length));
+  t('相殺されて0枚になった2人は、1枚ずつ引く', s.hands[0].length === 1 && s.hands[1].length === 1 && evs(s, 'draw').filter((e) => e.why === 'empty').length === 2, s.hands.map((h) => h.length));
+  t('手札が残っている人は、3枚まで引かない（負けた寅の人は1枚引いて2枚）', s.hands[2].length === 2 && !evs(s, 'draw').some((e) => e.why === 'keep'), s.hands.map((h) => h.length));
 }
 { // 札の枚数: 赤48＋黄24＝72
   const s = G.create({ seed: 3 });
@@ -228,7 +258,7 @@ const J = (as) => G.judge(as.map((a, p) => ({ p, a })));
   j = JB([NE, INO, TORA, USHI], 2);
   t('未の効果: 子の能力は封じられて1、効果の人の寅は 3+4+3=10', !j.abil[0] && j.pw[0] === 1 && j.pw[2] === 10 && j.win === 1, j.pw);
   j = JB([MI, USHI, INU, TATSU], 0);
-  t('未の効果: 丑・戌の能力は残り、辰は封じられる', j.abil[1] && j.abil[2] && !j.abil[3] && j.pw[3] === 5, j);
+  t('未の効果: 丑・戌も、辰も封じられる', !j.abil[1] && !j.abil[2] && !j.abil[3] && j.pw[3] === 5, j);
   j = JB([NE, UMA, INO, TORA], 0);
   t('未の効果: ほかの人の午も封じられる（午の封じは起きない）', !j.umaOn && !j.abil[1] && j.abil[0] && j.pw[0] === 1 + 12 + 3, j);
   j = JB([NE, NE, INO, TORA], 0);
@@ -336,5 +366,26 @@ const J = (as) => G.judge(as.map((a, p) => ({ p, a })));
   s.history.forEach((h) => c[h.oya]++);
   t('12局・親は3回ずつ', s.history.length === 12 && c.every((x) => x === 3), c);
 }
+{ // 3人・5人
+  const s3 = G.create({ seed: 5, n: 3 });
+  t('3人: 赤36＋黄24＝60枚・12局', s3.n === 3 && s3.cards.length === 60 && s3.rounds === 12 && s3.hands.length === 3, [s3.cards.length, s3.rounds]);
+  const s5 = G.create({ seed: 5, n: 5 });
+  t('5人: 赤60＋黄24＝84枚・15局', s5.n === 5 && s5.cards.length === 84 && s5.rounds === 15 && s5.hands.length === 5, [s5.cards.length, s5.rounds]);
+  [3, 4, 5].forEach((n) => {
+    const s = G.create({ seed: 11 + n, n });
+    let guard = 0;
+    while (!G.over(s) && guard++ < 5000) G.apply(s, G.cpu(s, G.current(s), { samples: 4 }));
+    const oya = Array(n).fill(0);
+    s.history.forEach((h) => oya[h.oya]++);
+    t(n + '人: CPUだけで最後まで進み、全員が同じ回数だけ親', G.over(s) && s.history.length === s.rounds && oya.every((v) => v === s.rounds / n), oya);
+    t(n + '人: 最終局だけ倍', s.history.every((h, k) => !!h.double === (k === s.rounds - 1)));
+  });
+}
+{ // CPUの強さ
+  const s = G.create({ seed: 21 });
+  const ok3 = ['easy', 'normal', 'strong'].every((lv) => { const a = G.cpu(s, G.current(s), { level: lv }); return G.legal(s, G.current(s)).some((x) => x.type === a.type && x.i === a.i); });
+  t('CPUの強さ（弱い・ふつう・強い）は、どれも正しい手を返す', ok3);
+}
+
 console.log('単体テスト: ' + ok + ' 件OK / ' + ng + ' 件NG');
 if (ng) process.exitCode = 1;

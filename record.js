@@ -2,7 +2,10 @@
    保存先: このブラウザの中（localStorage の juunien.log）。どこにも送らない。
    （共有の保存が使える場所で開いた時だけ、そちらに残す分岐がある。Web 版では使われない） */
 (function () {
-  const RANK_PTS = [50, 30, 10, 0]; // 1位〜4位の順位点
+  // 人数ごとの順位点（1位から順に）
+  const PTS = { 3: [50, 20, 0], 4: [50, 30, 10, 0], 5: [50, 30, 15, 5, 0] };
+  const ptsFor = (n) => (PTS[n] || PTS[4]).slice();
+  const RANK_PTS = PTS[4];
   const LS = 'juunien.log';
   let dbP = null;
 
@@ -21,6 +24,7 @@
 
   // 順位と順位点（同点は、その順位どうしの順位点を等分する）
   function rankOf(scores) {
+    const RANK_PTS = ptsFor(scores.length);
     const order = scores.map((v, p) => p).sort((a, b) => scores[b] - scores[a]);
     const rank = [], pts = [];
     let k = 0;
@@ -72,5 +76,5 @@
     return { list: lsRead(), where: 'local' };
   }
 
-  window.JRec = { RANK_PTS, rankOf, save, load };
+  window.JRec = { RANK_PTS, ptsFor, rankOf, save, load };
 })();

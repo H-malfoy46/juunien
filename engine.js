@@ -1,5 +1,5 @@
-/* 案1「十二支の宴」第3版 ゲームロジック（node／ブラウザ両対応）
-   ・4人固定。赤札: 各自 子〜亥の12枚。黄札: 共通の山 48枚（12匹×4）
+/* 十二宴 ゲームロジック（node／ブラウザ両対応）
+   ・3〜5人（3人・4人は12局、5人は15局）。赤札: 各自 子〜亥の12枚。黄札: 共通の山 24枚（12匹×2）
    ・力＝数字（子1 … 亥12）。赤と黄は性能同じ
    ・全12局。毎局、山から賞札を1枚めくる（持ち越しがあれば複数枚）
    ・全員が1枚ずつ伏せて出し、一斉に開く。同じ動物どうしは相殺
@@ -14,23 +14,26 @@
   else root.Game1 = E;
 })(typeof self !== 'undefined' ? self : this, function (C) {
   const { rng } = C;
-  const N = 4, ROUNDS = 12, COPIES = 2, KEEP_MIN = 3; // 黄札は各動物2枚（24枚）。手札は3枚を下回らない
+  const N = 4, ROUNDS = 12, COPIES = 2; // 4人が基本。黄札は各動物2枚（24枚）
+  const roundsFor = (n) => (n === 5 ? 15 : 12); // 5人は15局（全員3回ずつ親）、3人・4人は12局
+  const range = (n) => Array.from({ length: n }, (_, i) => i);
   const NUM = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   const NE = 0, USHI = 1, TORA = 2, USAGI = 3, TATSU = 4, MI = 5, UMA = 6, HITSUJI = 7, SARU = 8, TORI = 9, INU = 10, INO = 11;
+  const GUARD = (a) => a === USHI || a === INU; // 相手の能力を受けない（丑・戌）
 
-  // 札をタップした時に出す1行の説明
+  // 札をタップした時に出す説明
   const HINT = [
-    '亥がいれば +12',
-    '寅・辰・巳に札を取られない・捨てさせられない。負けても5点になる',
-    '上の数字の札1枚ごとに +4。勝てばほかの全員の手札を1枚ずつ捨てさせる',
-    'ほかの動物で相殺があれば勝ち',
-    '下の数字の札1枚ごとに +3。勝てばほかの全員の得点札を1枚ずつもらう（動物の数字の点）',
-    'ほかの全員から手札を1枚ずつもらう',
-    'ほかの札の能力を封じる。勝てば賞札が1枚増える',
-    '勝てば次の局、自分の札の力 +3。丑・戌以外のほかの人の能力を封じる',
-    '場の動物に化けられる',
-    '賞札をめくり直せる',
-    '寅・辰・巳に札を取られない・捨てさせられない。ひとりだけ最下位で勝てば山から1枚多く取る',
+    '場に亥がいる時 +12',
+    '相手の能力を受けない。勝敗に関わらず +5 点を得る',
+    '自分より数字の大きい札1枚ごとに +4。勝った時、全員の手札をランダムに1枚ずつ捨てさせる',
+    '相殺が発生した場合、勝利する',
+    '自分より数字の小さい札1枚ごとに +3。勝った時、全員の得点札をランダムに1枚ずつもらう',
+    '勝敗に関わらず、全員から手札をランダムに1枚ずつもらう',
+    '相手の札の能力を封じる。勝った時、山札の1枚目を得点に加える',
+    '勝った時、次の局は自分の札の数字を +3 し、相手の札の能力を封じる',
+    '場に出ている動物に化けられる',
+    '山札の1枚目を見て、賞札を変更できる',
+    '相手の能力を受けない。勝った時、自分が最下位であれば山札の1枚目を得点に加える',
     '能力なし',
   ];
 
@@ -43,11 +46,12 @@
   function create(opts) {
     opts = opts || {};
     const s = { rs: opts.seed == null ? (Math.random() * 1e9) | 0 : opts.seed };
-    s.n = N; s.rounds = ROUNDS;
+    const n = opts.n === 3 || opts.n === 5 ? opts.n : N;
+    s.n = n; s.rounds = roundsFor(n);
     let id = 0;
     s.cards = [];
     s.hands = [];
-    for (let p = 0; p < N; p++) {
+    for (let p = 0; p < n; p++) {
       const h = [];
       for (let a = 0; a < 12; a++) { const c = { id: id++, a, r: true, o: p }; h.push(c); s.cards.push(c); }
       s.hands.push(h);
@@ -57,10 +61,11 @@
     s.deck = rng.shuffle(s, deck); // 末尾から引く
     s.discard = [];
     s.prize = [];
-    s.score = Array.from({ length: N }, () => []); // 得点札 {id,a,r,o,m,v}
-    s.redGone = Array.from({ length: N }, () => Array(12).fill(false)); // 公開情報: 手放したのが見えた赤札
+    s.score = Array.from({ length: n }, () => []); // 得点札 {id,a,r,o,m,v}（丑の5点は tok: true の点の札）
+    s.redGone = Array.from({ length: n }, () => Array(12).fill(false)); // 公開情報: 手放したのが見えた赤札
+    s.tok = 0;
     s.round = 0;
-    s.oya0 = rng.int(s, N);
+    s.oya0 = rng.int(s, n);
     s.oya = s.oya0;
     s.double = false;
     s.carry = false;
@@ -89,12 +94,12 @@
   }
 
   function startRound(s) {
-    s.oya = (s.oya0 + s.round) % N;
+    s.oya = (s.oya0 + s.round) % s.n;
     emit(s, { t: 'start', round: s.round, oya: s.oya, double: s.double, carry: s.carry, hitsuji: s.hitsuji });
     const c = drawCard(s);
     if (c) { s.prize.push(c); emit(s, { t: 'prize', c }); }
     s.order = [];
-    for (let k = 0; k < N; k++) { const q = (s.oya + k) % N; if (s.hands[q].length) s.order.push(q); }
+    for (let k = 0; k < s.n; k++) { const q = (s.oya + k) % s.n; if (s.hands[q].length) s.order.push(q); }
     s.played = [];
     s.phase = 'play';
     if (!s.order.length) { s.over = true; emit(s, { t: 'end' }); }
@@ -111,6 +116,7 @@
     if (s.over || p !== current(s)) return [];
     if (s.phase === 'play') return s.hands[p].map((c, i) => ({ type: 'play', i }));
     const pd = s.pend;
+    // 酉: redraw=false は今の賞札のまま（めくった札は捨て山へ）、true はめくった札に変える（今の賞札は捨て山へ）
     if (pd.type === 'tori') return [{ type: 'tori', redraw: false }, { type: 'tori', redraw: true }];
     if (pd.type === 'saru') return [{ type: 'saru', a: -1 }].concat(pd.opts.map((a) => ({ type: 'saru', a })));
     if (pd.type === 'target') return pd.opts.map((q) => ({ type: 'target', q }));
@@ -128,9 +134,10 @@
     const act = (i) => !cancel[i];
     const bi = buff != null && buff >= 0 ? pl.findIndex((x) => x.p === buff) : -1;
     const buffOn = bi >= 0;
-    const sealed = (i) => buffOn && i !== bi && pl[i].a !== USHI && pl[i].a !== INU; // 未の効果で封じられる
+    const sealed = (i) => buffOn && i !== bi; // 未の効果: 自分以外の全員の能力を封じる（丑・戌も）
     const umaOn = pl.some((x, i) => act(i) && !sealed(i) && x.a === UMA);
-    const abil = pl.map((x, i) => act(i) && !sealed(i) && (!umaOn || x.a === UMA));
+    // 午は相手の能力を封じる。丑・戌は相手の能力を受けないので、午には封じられない
+    const abil = pl.map((x, i) => act(i) && !sealed(i) && (!umaOn || x.a === UMA || GUARD(x.a)));
     const pw = pl.map((x, i) => {
       if (!act(i)) return null;
       let v = NUM[x.a];
@@ -154,10 +161,10 @@
     return { cancel, triple, umaOn, buffOn, abil, pw, win, usagi, tie };
   }
 
-  // 寅・辰・巳の攻撃（手札を捨てさせる・得点札を取る・手札を取る）を受けない人（相殺されずに残っている丑・戌を出した人）
+  // 相手の能力を受けない人（能力が生きている丑・戌を出した人。相殺されたり未に封じられたりすると守られない）
   function immune(rv, j, q) {
     const i = rv.played.findIndex((x) => x.p === q);
-    return i >= 0 && !j.cancel[i] && (rv.eff[i] === USHI || rv.eff[i] === INU);
+    return i >= 0 && j.abil[i] && GUARD(rv.eff[i]);
   }
 
   function apply(s, a) {
@@ -172,16 +179,16 @@
       if (s.played.length === s.order.length) reveal(s);
     } else if (s.phase === 'tori') {
       const rv = s.rv;
+      const nw = s.pend.nw;
       rv.tori = { p, redraw: a.redraw };
-      if (a.redraw && s.prize.length) {
-        const old = s.prize.pop();
-        s.discard.push(old);
-        if (old.r) s.redGone[old.o][old.a] = true;
-        const nw = drawCard(s);
-        if (nw) s.prize.push(nw);
-        rv.tori.old = old; rv.tori.nw = nw;
-        emit(s, { t: 'tori', p, old, nw });
-      } else emit(s, { t: 'tori', p, old: null, nw: null });
+      // 選ばなかった方を捨て山へ
+      const old = s.prize[s.prize.length - 1];
+      if (a.redraw) { s.prize.pop(); s.prize.push(nw); }
+      const out = a.redraw ? old : nw;
+      s.discard.push(out);
+      if (out.r) s.redGone[out.o][out.a] = true;
+      rv.tori.old = old; rv.tori.nw = nw;
+      emit(s, { t: 'tori', p, old, nw, redraw: a.redraw });
       s.pend = null;
       s.phase = 'play';
       nextSkill(s);
@@ -220,12 +227,17 @@
       rv.step = i + 1;
       if (!j.abil[i]) continue;
       if (rv.eff[i] === TORI && rv.played[i].c.a === TORI && s.prize.length && (s.deck.length || s.discard.length)) {
-        s.phase = 'tori';
-        s.pend = { type: 'tori', p: rv.played[i].p };
-        return;
+        // 山の1枚目をめくって見せ（酉の持ち主だけが選ぶ）、今の賞札とどちらにするかを選ぶ
+        const nw = drawCard(s);
+        if (nw) {
+          s.phase = 'tori';
+          s.pend = { type: 'tori', p: rv.played[i].p, nw, old: s.prize[s.prize.length - 1] };
+          emit(s, { t: 'toriPeek', p: rv.played[i].p });
+          return;
+        }
       }
       if (rv.eff[i] === SARU && rv.played[i].c.a === SARU) {
-        const opts = saruOpts(s, rv, i);
+        const opts = saruOpts(s, rv, i, j);
         if (opts.length) {
           s.phase = 'saru';
           s.pend = { type: 'saru', p: rv.played[i].p, opts };
@@ -236,9 +248,10 @@
     afterSaru(s);
   }
 
-  function saruOpts(s, rv, i) {
+  // 申が化けられる動物: 場のほかの札と賞札。丑・戌（能力が生きている）を出した人の札はまねできない。賞札の丑・戌はまねできる
+  function saruOpts(s, rv, i, j) {
     const set = new Set();
-    rv.played.forEach((x, j) => { if (j !== i) set.add(rv.eff[j]); });
+    rv.played.forEach((x, k) => { if (k !== i && !(j && j.abil[k] && GUARD(rv.eff[k]))) set.add(rv.eff[k]); });
     s.prize.forEach((c) => set.add(c.a));
     set.delete(SARU);
     return [...set].sort((x, y) => x - y);
@@ -263,7 +276,7 @@
     rv.prizeTaken = 0;
     if (winP >= 0) {
       const m = mult(s, winP);
-      const tots = [0, 1, 2, 3].map((q) => total(s, q));
+      const tots = range(s.n).map((q) => total(s, q));
       // 戌: ひとりだけ最下位の時だけ（同点の最下位では働かない）
       const isLow = tots.every((t, q) => q === winP || tots[winP] < t);
       if (wAbil && wa === UMA) { const c = drawCard(s); if (c) { s.prize.push(c); emit(s, { t: 'uma', p: winP, c }); } }
@@ -292,11 +305,12 @@
     // 寅・辰（勝った人）と巳は、親から時計回り（出した順）に働く。丑・戌で守られている人は受けない
     // 親は点が2倍になる代わりに、受ける攻撃も2倍（2枚ずつ）
     const hits = (q) => (q === rv.oya ? 2 : 1);
+    const others = (p0) => range(s.n - 1).map((k) => (p0 + k + 1) % s.n);
     pl.forEach((x, i) => {
       if (!j.abil[i]) return;
       const a = rv.eff[i];
       if (i === j.win && a === TORA) {
-        [1, 2, 3].map((k) => (winP + k) % N).forEach((q) => {
+        others(winP).forEach((q) => {
           for (let k = 0; k < hits(q); k++) {
             if (immune(rv, j, q) || !s.hands[q].length) return;
             const c = s.hands[q].splice(rng.int(s, s.hands[q].length), 1)[0];
@@ -306,7 +320,7 @@
         });
       }
       if (i === j.win && a === TATSU) {
-        [1, 2, 3].map((k) => (winP + k) % N).forEach((q) => {
+        others(winP).forEach((q) => {
           for (let k = 0; k < hits(q); k++) {
             if (immune(rv, j, q) || !s.score[q].length) return;
             const c = s.score[q].splice(rng.int(s, s.score[q].length), 1)[0];
@@ -317,7 +331,7 @@
         });
       }
       if (a === MI) {
-        [1, 2, 3].map((k) => (x.p + k) % N).forEach((q) => {
+        others(x.p).forEach((q) => {
           for (let k = 0; k < hits(q); k++) {
             if (immune(rv, j, q) || !s.hands[q].length) return;
             const c = s.hands[q].splice(rng.int(s, s.hands[q].length), 1)[0];
@@ -327,18 +341,11 @@
         });
       }
     });
-    // 丑・札の戻し・捨て札。引くのは、相殺されずに負けた人だけ（相殺された人は捨てるだけ）
+    // 札の戻し・捨て札。引くのは、相殺されずに負けた人だけ（相殺された人は捨てるだけ）
     const losers = [];
     pl.forEach((x, i) => {
       if (i === j.win) { s.hands[x.p].push(x.c); emit(s, { t: 'back', p: x.p, c: x.c }); return; }
       if (!j.cancel[i]) losers.push(x.p);
-      if (j.abil[i] && rv.eff[i] === USHI) {
-        const sc = Object.assign({}, x.c, { m: 1, v: 5 });
-        if (x.c.r) s.redGone[x.c.o][x.c.a] = true;
-        s.score[x.p].push(sc);
-        emit(s, { t: 'ushi', p: x.p, c: sc, pts: 5 });
-        return;
-      }
       toDiscard(x.c);
       emit(s, { t: 'discard', p: x.p, c: x.c });
     });
@@ -346,14 +353,18 @@
       const c = drawCard(s);
       if (c) { s.hands[q].push(c); emit(s, { t: 'draw', p: q, c }); }
     });
-    // 手札が3枚を下回った人は、3枚になるまで引く（親から時計回り）
-    [0, 1, 2, 3].map((k) => (rv.oya + k) % N).forEach((q) => {
-      while (s.hands[q].length < KEEP_MIN) {
-        const c = drawCard(s);
-        if (!c) break;
-        s.hands[q].push(c);
-        emit(s, { t: 'draw', p: q, c, why: 'keep' });
-      }
+    // 丑: 勝敗に関わらず +5 点（局の最後に、点の札として受け取る）
+    pl.forEach((x, i) => {
+      if (!j.abil[i] || rv.eff[i] !== USHI) return;
+      const sc = { id: -1 - s.tok++, a: USHI, r: false, o: -1, m: 1, v: 5, tok: true };
+      s.score[x.p].push(sc);
+      emit(s, { t: 'ushi', p: x.p, c: sc, pts: 5 });
+    });
+    // 手札が0枚になった人は、山から1枚引く（親から時計回り）
+    range(s.n).map((k) => (rv.oya + k) % s.n).forEach((q) => {
+      if (s.hands[q].length) return;
+      const c = drawCard(s);
+      if (c) { s.hands[q].push(c); emit(s, { t: 'draw', p: q, c, why: 'empty' }); }
     });
     const h = {
       round: rv.round, oya: rv.oya, double: rv.double, played: pl.map((x) => ({ p: x.p, a: x.c.a, r: x.c.r })), eff: rv.eff.slice(),
@@ -368,13 +379,13 @@
     // 未で勝った人は、次の局に効果が出る
     s.hitsuji = wAbil && wa === HITSUJI ? winP : -1;
     // 最終局だけが倍の局（同じ動物が3枚以上出た次の局の倍は、2026-11-25 にやめた）
-    s.double = s.round === ROUNDS - 1;
-    if (s.round >= ROUNDS) { s.over = true; s.phase = 'over'; emit(s, { t: 'end' }); }
+    s.double = s.round === s.rounds - 1;
+    if (s.round >= s.rounds) { s.over = true; s.phase = 'over'; emit(s, { t: 'end' }); }
     else startRound(s);
   }
 
   function result(s) {
-    const scores = [0, 1, 2, 3].map((p) => total(s, p));
+    const scores = range(s.n).map((p) => total(s, p));
     const mx = Math.max(...scores);
     return { winners: scores.map((v, i) => (v === mx ? i : -1)).filter((i) => i >= 0), scores };
   }
@@ -387,27 +398,28 @@
 
   // 局の結果のおおよその損得（点・手札の枚数）
   function quickEval(s, pl, j, pv) {
-    const pts = [0, 0, 0, 0], cards = [0, 0, 0, 0], kept = {};
-    pl.forEach((x, i) => { if (j.cancel[i] && s.hands[x.p].length > KEEP_MIN) cards[x.p] -= 1; }); // 相殺されると引けない
+    const n = s.n;
+    const pts = range(n).map(() => 0), cards = range(n).map(() => 0), kept = {};
+    pl.forEach((x, i) => { if (j.cancel[i]) cards[x.p] -= 1; }); // 相殺されると引けない
     const winP = j.win >= 0 ? pl[j.win].p : -1;
-    const tots = [0, 1, 2, 3].map((q) => total(s, q));
-    const top = (ex, f) => { let b = -1; for (let q = 0; q < N; q++) if (q !== ex && (!f || f(q)) && (b < 0 || tots[q] > tots[b])) b = q; return b; };
+    const tots = range(n).map((q) => total(s, q));
+    const guarded = (q) => pl.some((x, i) => x.p === q && j.abil[i] && GUARD(x.a));
     if (winP >= 0) {
       const m = mult(s, winP);
       const wa = pl[j.win].a, ab = j.abil[j.win];
       kept[winP] = true;
       let v = pv;
       if (ab && wa === UMA) v += 6.5;
-      if (ab && wa === HITSUJI && s.round < ROUNDS - 1) pts[winP] += 4;
+      if (ab && wa === HITSUJI && s.round < s.rounds - 1) pts[winP] += 4;
       pts[winP] += v * m;
       if (ab && wa === INU && tots[winP] <= Math.min(...tots)) pts[winP] += 6.5 * m;
-      if (ab && wa === TORA) { const q = top(winP, (q) => !pl.some((x, i) => x.p === q && !j.cancel[i] && (x.a === USHI || x.a === INU))); if (q >= 0) cards[q] -= (q === s.oya ? 2 : 1); }
-      if (ab && wa === TATSU) [0, 1, 2, 3].forEach((q) => { if (q === winP || !s.score[q].length || pl.some((x, i) => x.p === q && !j.cancel[i] && (x.a === USHI || x.a === INU))) return; const g = tots[q] / s.score[q].length * Math.min(s.score[q].length, q === s.oya ? 2 : 1); pts[q] -= g; pts[winP] += g * 0.6; });
+      if (ab && wa === TORA) range(n).forEach((q) => { if (q !== winP && !guarded(q)) cards[q] -= (q === s.oya ? 2 : 1); });
+      if (ab && wa === TATSU) range(n).forEach((q) => { if (q === winP || !s.score[q].length || guarded(q)) return; const g = tots[q] / s.score[q].length * Math.min(s.score[q].length, q === s.oya ? 2 : 1); pts[q] -= g; pts[winP] += g * 0.6; });
     }
     pl.forEach((x, i) => {
       if (!j.abil[i]) return;
-      if (x.a === MI) pl.forEach((y, k) => { if (y.p !== x.p && !(j.abil[k] && (y.a === USHI || y.a === INU))) { const h = y.p === s.oya ? 2 : 1; cards[y.p] -= h; cards[x.p] += h; } });
-      if (x.a === USHI && i !== j.win) pts[x.p] += 5;
+      if (x.a === MI) pl.forEach((y) => { if (y.p !== x.p && !guarded(y.p)) { const h = y.p === s.oya ? 2 : 1; cards[y.p] -= h; cards[x.p] += h; } });
+      if (x.a === USHI) pts[x.p] += 5;
     });
     return { pts, cards, kept, winP };
   }
@@ -415,7 +427,7 @@
   function utility(s, p, ev, myCard, left) {
     const f = Math.min(1, left / 4);
     let oppMax = -1e9, oppSum = 0;
-    for (let q = 0; q < N; q++) if (q !== p) { oppMax = Math.max(oppMax, ev.pts[q]); oppSum += ev.pts[q]; }
+    for (let q = 0; q < s.n; q++) if (q !== p) { oppMax = Math.max(oppMax, ev.pts[q]); oppSum += ev.pts[q]; }
     let u = ev.pts[p] - 0.45 * oppMax - 0.12 * oppSum + ev.cards[p] * 1.6 * f;
     if (!ev.kept[p] && myCard != null) u -= (KEEP[myCard] - AVGK) * f + (myCard === USHI ? 0 : 0);
     if (ev.kept[p] && myCard != null) u += 0.3 * f;
@@ -456,7 +468,7 @@
     s.score.forEach((sc) => sc.forEach((c) => known.add(c.id)));
     const pool = s.cards.filter((c) => !c.r && !known.has(c.id));
     const pv = prizeValue(s);
-    const left = ROUNDS - s.round - 1;
+    const left = s.rounds - s.round - 1;
     const others = s.order.filter((q) => q !== p);
     const reds = {};
     others.forEach((q) => {
@@ -491,7 +503,7 @@
         let q = pl;
         if (si >= 0) {
           const set = new Set();
-          pl.forEach((x, i) => { if (i !== si) set.add(x.a); });
+          pl.forEach((x, i) => { if (i !== si && !(j0.abil[i] && GUARD(x.a))) set.add(x.a); });
           s.prize.forEach((c) => set.add(c.a));
           set.delete(SARU);
           const b = bestSaru(s, pl, si, [...set], pv, left);
@@ -518,18 +530,26 @@
     return { type: 'play', i: cand[best] };
   }
 
+  // CPU の強さ: easy（読みが浅く、迷いが大きい）・normal・strong（読みが深く、迷いが小さい）
+  const LEVEL = {
+    easy: { samples: 6, temp: 9, noise: 2 },
+    normal: { samples: 24, temp: TEMP },
+    strong: { samples: 64, temp: 0.8 },
+  };
+
   function cpu(s, p, opt) {
-    opt = opt || {};
+    opt = Object.assign({}, opt && opt.level ? LEVEL[opt.level] || {} : {}, opt || {});
     const L = legal(s, p);
     if (L.length <= 1) return L[0];
     const rv = s.rv;
-    const left = ROUNDS - s.round - 1;
+    const left = s.rounds - s.round - 1;
     if (s.phase === 'tori') {
+      // めくった札と今の賞札を見比べる。自分が勝ちそうなら大きい方、ほかの人が勝ちそうなら小さい方
       const pl = rv.played.map((x, i) => ({ p: x.p, a: rv.eff[i] }));
       const j = judge(pl, s.hitsuji);
       const wp = j.win >= 0 ? pl[j.win].p : -1;
-      const last = NUM[s.prize[s.prize.length - 1].a];
-      const redraw = wp === p ? last < 6.5 : wp >= 0 ? last > 6.5 : false;
+      const old = NUM[s.pend.old.a], nw = NUM[s.pend.nw.a];
+      const redraw = wp === p ? nw > old : wp >= 0 ? nw < old : nw > old;
       return { type: 'tori', redraw };
     }
     if (s.phase === 'saru') {
@@ -549,7 +569,7 @@
   }
 
   return {
-    name: '十二支の宴', N, ROUNDS, COPIES, NUM, HINT, A: { NE, USHI, TORA, USAGI, TATSU, MI, UMA, HITSUJI, SARU, TORI, INU, INO },
+    name: '十二宴', N, ROUNDS, COPIES, NUM, HINT, roundsFor, A: { NE, USHI, TORA, USAGI, TATSU, MI, UMA, HITSUJI, SARU, TORI, INU, INO },
     create, current, over, legal, apply, result, cpu, judge, total, prizeValue, mult, drawCard,
   };
 });

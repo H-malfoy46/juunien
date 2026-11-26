@@ -6,22 +6,24 @@ let bad = 0, unfinished = 0, rejected = 0, tried = 0, broken = 0, cpuGames = 0;
 const fail = (msg) => { broken++; if (broken < 10) console.log('決まりが崩れた: ' + msg); };
 
 function check(s) {
-  // 札の総数（72枚）が保たれ、同じ札が2か所にない
+  // 札の総数（赤 12×人数 ＋ 黄24）が保たれ、同じ札が2か所にない（丑の5点の札は数えない）
   const ids = [];
   s.hands.forEach((h) => h.forEach((c) => ids.push(c.id)));
   s.deck.forEach((c) => ids.push(c.id));
   s.discard.forEach((c) => ids.push(c.id));
   s.prize.forEach((c) => ids.push(c.id));
-  s.score.forEach((h) => h.forEach((c) => ids.push(c.id)));
+  s.score.forEach((h) => h.forEach((c) => { if (!c.tok) ids.push(c.id); }));
   s.played.forEach((x) => ids.push(x.c.id));
+  if (s.pend && s.pend.type === 'tori') ids.push(s.pend.nw.id); // 酉がめくって選んでいる途中の札
   if (ids.length !== s.cards.length || new Set(ids).size !== s.cards.length) fail('札の枚数 ' + ids.length + ' / 重なりなし ' + new Set(ids).size);
-  for (let p = 0; p < 4; p++) { const t = G.total(s, p); if (t < 0 || !Number.isFinite(t)) fail('得点がおかしい ' + t); }
-  if (s.cards.length !== 72) fail('札の総数が72でない ' + s.cards.length);
-  if (s.phase === 'play' && s.played.length === 0) for (let p = 0; p < 4; p++) if (s.hands[p].length < 3 && (s.deck.length || s.discard.length)) fail('手札が3枚を下回った ' + s.hands[p].length);
+  for (let p = 0; p < s.n; p++) { const t = G.total(s, p); if (t < 0 || !Number.isFinite(t)) fail('得点がおかしい ' + t); }
+  if (s.cards.length !== 12 * s.n + 24) fail('札の総数が合わない ' + s.cards.length);
+  if (s.phase === 'play' && s.played.length === 0 && !s.over) for (let p = 0; p < s.n; p++) if (!s.hands[p].length && (s.deck.length || s.discard.length)) fail('手札が0枚のまま局が始まった');
+  s.score.forEach((h) => h.forEach((c) => { if (c.tok && (c.a !== 1 || (c.v !== 5 && c.v !== 2))) fail('丑の点の札がおかしい'); }));
 }
 
 for (let g = 0; g < N; g++) {
-  const s = G.create({ seed: 777 + g });
+  const s = G.create({ seed: 777 + g, n: [3, 4, 5][g % 3] });
   let t = 0;
   try {
     while (!G.over(s) && t < 2000) {
@@ -36,8 +38,8 @@ for (let g = 0; g < N; g++) {
     if (g % 10 === 0) cpuGames++;
     if (!G.over(s)) unfinished++;
     else {
-      if (s.history.length !== G.ROUNDS) fail('局数が12でない ' + s.history.length);
-      const oyaCnt = [0, 0, 0, 0];
+      if (s.history.length !== s.rounds) fail('局数が合わない ' + s.history.length);
+      const oyaCnt = Array(s.n).fill(0);
       s.history.forEach((h, k) => {
         oyaCnt[h.oya]++;
         // 相殺: 同じ動物が2枚以上の札だけ
@@ -51,11 +53,11 @@ for (let g = 0; g < N; g++) {
         }
         if (h.win < 0 && !h.tie && h.pw.some((v) => v != null)) fail('残った札があるのに勝者なし');
         // 2倍の場: 最終局だけ
-        if (h.double !== (h.round === G.ROUNDS - 1)) fail('2倍の場の判定');
+        if (h.double !== (h.round === s.rounds - 1)) fail('2倍の場の判定');
         if (h.umaOn0 && (h.copy || (h.tori && h.tori.redraw))) fail('午がいるのに申・酉の能力が働いた');
         if (h.copy && h.copy.a === 8) fail('申が申をコピーした');
       });
-      if (oyaCnt.some((c) => c !== 3)) fail('親の回数が3回ずつでない ' + oyaCnt);
+      if (oyaCnt.some((c) => c !== s.rounds / s.n)) fail('親の回数がそろっていない ' + oyaCnt);
     }
   } catch (e) { bad++; console.log('例外', g, e.stack); }
 }

@@ -30,10 +30,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cd { position: relative; width: 100%; aspect-ratio: 5 / 7; border-radius: 9%/6.5%; container-type: inline-size;
   border: 2px solid var(--red); background: var(--rcard); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(181,55,47,.35), 0 2px 5px rgba(0,0,0,.25); }
 .cd.yel { border-color: var(--gold); background: var(--ycard); box-shadow: inset 0 0 0 2px #fffaf0, inset 0 0 0 3px rgba(201,154,30,.5), 0 2px 5px rgba(0,0,0,.25); }
-.cd .art { position: absolute; left: 6%; top: 15%; width: 88%; height: auto; }
-.cd .num { position: absolute; left: 7%; top: 2%; font-style: normal; font-weight: bold; font-size: 24cqw; line-height: 1.1; color: var(--red2); }
-.cd.yel .num { color: #7a5a0c; }
-.cd .kj { position: absolute; right: 7%; bottom: 2%; font-style: normal; font-size: 18cqw; line-height: 1.1; color: var(--sub); }
+.cd .art { position: absolute; left: 9%; top: 17%; width: 82%; height: auto; }
+.cd .num { position: absolute; left: 6%; top: 4%; width: 28cqw; height: 28cqw; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-style: normal; background: var(--red); color: #fff; box-shadow: 0 0 0 1.2cqw #fff, 0 0 0 1.8cqw rgba(181,55,47,.45); }
+.cd .num b { font-size: 17cqw; line-height: 1; letter-spacing: -.06em; font-weight: bold; }
+.cd.yel .num { background: #a87d12; box-shadow: 0 0 0 1.2cqw #fffaf0, 0 0 0 1.8cqw rgba(168,125,18,.45); }
+.cd .kj { position: absolute; right: 7%; bottom: 3%; font-style: normal; font-weight: bold; font-size: 21cqw; line-height: 1; color: var(--ink); }
 .cd .cp { position: absolute; right: 4%; top: 3%; width: 30%; aspect-ratio: 1; border-radius: 50%; background: #fffaf0; border: 1px solid var(--ink); overflow: hidden; }
 .cd .cp .cpi { width: 100%; height: 100%; display: block; }
 .cd.back { border-color: var(--gold); background: repeating-linear-gradient(45deg, #3a2a22 0 5px, #2a1e19 5px 10px); box-shadow: inset 0 0 0 2px #2a1e19, inset 0 0 0 3px rgba(201,154,30,.55), 0 2px 5px rgba(0,0,0,.3); }
@@ -86,10 +88,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slot { width: 13cqw; }
 .slot.t0 { left: 43.5cqw; top: 63cqw; }
 .slot.t2 { left: 43.5cqw; top: 10.5cqw; transform: rotate(180deg); }
-.slot.t1 { left: 20.5cqw; top: 37cqw; transform: rotate(90deg); }
-.slot.t3 { left: 66.5cqw; top: 37cqw; transform: rotate(-90deg); }
+.slot.t1 { left: 23cqw; top: 37cqw; transform: rotate(90deg); }
+.slot.t3 { left: 64cqw; top: 37cqw; transform: rotate(-90deg); }
+.slot.t4 { left: 20.5cqw; top: 12cqw; transform: rotate(180deg); }
+.slot.t5 { left: 66.5cqw; top: 12cqw; transform: rotate(180deg); }
 .deck { left: 3cqw; top: 3cqw; width: 10.5cqw; }
 .disc { right: 3cqw; top: 3cqw; width: 10.5cqw; }
+/* 5人: 上に2席あるので、山と捨て山は下の角へ */
+.board.n5 .deck, .board.n5 .disc { top: auto; bottom: 2cqw; }
 .deck .cnt, .disc .cnt { display: block; text-align: center; font-style: normal; color: #e8cf93; font-size: clamp(10px, 3.2cqw, 15px); margin-top: .5cqw; }
 .deck .cd.back { box-shadow: inset 0 0 0 2px #2a1e19, inset 0 0 0 3px rgba(201,154,30,.55), 2px 2px 0 #2a1e19, 3px 3px 0 rgba(201,154,30,.45), 5px 5px 0 #2a1e19, 6px 6px 0 rgba(201,154,30,.35); }
 .mid { position: absolute; left: 36cqw; width: 28cqw; top: 30cqw; height: 31cqw; display: flex; flex-direction: column; align-items: center; }
@@ -106,6 +112,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .seat.s2 { left: 50%; top: 1.2cqw; transform: translateX(-50%); }
 .seat.s1, .seat.s3 { top: 50%; transform: translateY(-50%); flex-direction: column; gap: .8cqw; width: 16.5cqw; padding: 1.6cqw .5cqw; }
 .seat.s1 { left: 1.5cqw; }
+.seat.s4 { left: 27%; top: 1.2cqw; transform: translateX(-50%); }
+.seat.s5 { left: 73%; top: 1.2cqw; transform: translateX(-50%); }
+.seat .nn { display: inline-block; max-width: 20cqw; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.seat.s1 .nn, .seat.s3 .nn { max-width: 15cqw; }
+.seat.s4 .nn, .seat.s5 .nn { max-width: 13cqw; }
 .seat.s3 { right: 1.5cqw; }
 .seat .nm { font-weight: bold; white-space: nowrap; display: flex; align-items: center; }
 .seat.cpu .nm { color: #cbb998; }
@@ -129,8 +140,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pwb.w { background: var(--gold2); }
 .pwb.b0 { left: 57.5cqw; top: 63cqw; }
 .pwb.b2 { left: 36cqw; top: 23cqw; }
-.pwb.b1 { left: 23cqw; top: 31cqw; }
-.pwb.b3 { left: 70cqw; top: 31cqw; }
+.pwb.b1 { left: 25.5cqw; top: 31cqw; }
+.pwb.b3 { left: 67.5cqw; top: 31cqw; }
+.pwb.b4 { left: 34.5cqw; top: 22cqw; }
+.pwb.b5 { left: 59.5cqw; top: 22cqw; }
 
 .tip { min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-size: .95rem; }
 .tip .tx { flex: 1; line-height: 1.3; }
@@ -266,7 +279,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---- はじめの画面: 演出・音の切りかえ ---- */
 .seats4.opt { padding: 4px 14px; }
-.tg.sm button { min-width: 50px; padding: 8px 10px; }
+.tg.sm button { min-width: 50px; padding: 8px 10px; white-space: nowrap; }
 
 /* ---- 演出もりもり（m で始まる class。ふつうの時は使わない） ---- */
 .mfx { position: fixed; z-index: 63; pointer-events: none; }
@@ -418,3 +431,66 @@ body.mlastbg { background-color: #e9cfa0; }
 .modal .hist.ttl tr.me td, .modal .hist.ttl tr.me th { background: rgba(201,154,30,.14); }
 .modal .hist.ttl td.up { color: var(--red2); }
 .modal .bh small { font-size: .8rem; color: var(--sub); }
+
+/* ---- 最初の画面: スイッチ・自分の名前 ---- */
+.sw { position: relative; width: 58px; height: 32px; border-radius: 99px; border: 1.5px solid var(--gold); background: rgba(255,255,255,.06); padding: 0; cursor: pointer; }
+.sw i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #8a7a62; transition: transform .2s, background .2s; }
+.sw.on { background: var(--gold); }
+.sw.on i { transform: translateX(26px); background: #fffaf0; }
+.who-me { display: flex; align-items: center; gap: 10px; width: 100%; background: #fffaf0; border: 1.5px solid var(--gold); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; color: var(--ink); font: inherit; cursor: pointer; }
+.who-me small { color: var(--sub); font-size: .75rem; }
+.who-me b { flex: 1; text-align: left; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-me span { color: var(--red); font-size: .85rem; font-weight: bold; }
+.setup .lnk { display: inline-block; margin-top: 12px; }
+
+/* ---- 酉の選択・丑の5点 ---- */
+.ask .opts.two .ob { width: 84px; }
+.ask .ob small { display: block; margin-top: 4px; font-size: .75rem; color: var(--sub); }
+.tok5 { width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3cf, #f3d27a 45%, #c99a1e); border: 2px solid #7a5a0c;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.tok5 svg { width: 62%; height: auto; }
+.tok5 b { color: var(--red2); font-size: 15px; line-height: 1; }
+
+/* ---- マイページ ---- */
+.btn.sm { min-height: 32px; padding: 4px 10px; font-size: .85rem; }
+.mypage .pf { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; }
+.mypage .av { width: 58px; height: 58px; flex: none; border-radius: 50%; background: var(--rcard); border: 2px solid var(--red); overflow: hidden; }
+.mypage .av svg { width: 100%; height: 100%; display: block; }
+.mypage .pn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.mypage .pn b { font-size: 1.3rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mypage .pn small { color: var(--sub); }
+.mypage .pn input { font-size: 16px; padding: 6px 8px; border: 1.5px solid var(--gold); border-radius: 6px; width: 10em; background: #fffaf0; color: var(--ink); }
+.mypage .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.mypage .kpi div { background: var(--lacq); color: #f1e4c6; border-radius: 8px; padding: 6px 2px; text-align: center; }
+.mypage .kpi small { display: block; font-size: .68rem; color: #d9c9a8; }
+.mypage .kpi b { font-size: 1.2rem; color: var(--gold2); }
+.mypage .kpi i { font-style: normal; font-size: .7rem; margin-left: 2px; }
+.rchart { width: 100%; height: auto; display: block; background: var(--lacq); border-radius: 8px; }
+.rchart .gl { stroke: rgba(243,210,122,.18); stroke-width: 1; }
+.rchart .gt { fill: #d9c9a8; font-size: 10px; }
+.rchart .ln { fill: none; stroke: #e0873a; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.rchart .dt { fill: #e0873a; }
+.rchart .dt.top { fill: var(--gold2); stroke: #fffaf0; stroke-width: 1.2; }
+.mypage .pr2 { display: flex; gap: 12px; align-items: flex-start; }
+.mypage .half { flex: 1; min-width: 0; }
+.mypage .half.fav { flex: 0 0 34%; }
+.rbars .rb2 { display: flex; align-items: center; gap: 4px; font-size: .75rem; margin: 4px 0; }
+.rbars .rb2 span { width: 2.3em; flex: none; }
+.rbars .rb2 i { flex: 1; height: 10px; background: var(--paper2); border-radius: 99px; position: relative; overflow: hidden; }
+.rbars .rb2 i::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--gold); border-radius: 99px; }
+.rbars .rb2.r1 i::after { background: #e0b52a; }
+.rbars .rb2.r2 i::after { background: #e08a3a; }
+.rbars .rb2.r3 i::after { background: #d2652f; }
+.rbars .rb2.r4 i::after, .rbars .rb2.r5 i::after { background: var(--red); }
+.rbars .rb2 b { width: 3.4em; flex: none; text-align: right; font-weight: normal; }
+.mypage .fc { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mypage .fc .cd { width: 72px; }
+.mypage .fc small { color: var(--sub); }
+.mypage .glist { display: flex; flex-direction: column; gap: 4px; }
+.mypage .gi { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--paper2); background: #fffaf0; border-radius: 8px; padding: 6px 8px; text-align: left; font: inherit; color: var(--ink); }
+.mypage .gi b { width: 2.6em; flex: none; color: var(--sub); }
+.mypage .gi.r1 b { color: #b08300; }
+.mypage .gi.r4 b { color: var(--red); }
+.mypage .gi span { flex: 1; min-width: 0; font-size: .75rem; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mypage .gi i { font-style: normal; font-weight: bold; white-space: nowrap; }
+.mypage .gi small { font-weight: normal; color: var(--sub); margin-left: 2px; }
