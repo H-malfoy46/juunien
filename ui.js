@@ -39,15 +39,14 @@
   const rotOf = (p) => ROTP[posOf(p)];
   // 名前（自分の名前は自由に打てるので、画面に出す前に必ず文字として扱う）
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const CPUN = ['こはる', 'げんた', 'みずき', 'たろう'];
   const NAME_MAX = 8;
   let myName = 'あなた';
   try { const v = localStorage.getItem('juunien.name'); if (v && v.trim()) myName = Array.from(v.trim()).slice(0, NAME_MAX).join(""); } catch (e) { /* 既定の名前のまま */ }
-  const nameOf = (p) => (p === 0 ? myName : CPUN[(p - 1) % CPUN.length]);
+  const nameOf = (p) => (p === 0 ? myName : 'CPU' + p);
   const pname = (p) => esc(nameOf(p));
   // 戦績の中の人の見分け方（自分は me、CPU は席ごとに cpu1〜cpu4）
   const pidOf = (p) => (p === 0 ? 'me' : 'cpu' + p);
-  const nameOfId = (id) => (id === 'me' ? myName : CPUN[(+String(id).slice(3) - 1) % CPUN.length] || String(id));
+  const nameOfId = (id) => (id === 'me' ? myName : /^cpu[1-4]$/.test(String(id)) ? 'CPU' + String(id).slice(3) : String(id));
   const $ = (q) => document.querySelector(q);
 
   // ---- 演出の切りかえ（ふつう／もりもり）と音 ----
@@ -162,7 +161,7 @@
     const t = $('#tip');
     if (!t) return;
     if (a == null) { t.innerHTML = extra || ''; return; }
-    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<small>' + NUM[a] + '</small></b>' + G.HINT[a] + '</span>' + (extra || '');
+    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b>' + G.HINT[a] + '</span>' + (extra || '');
   }
 
   // ---- 動き ----
@@ -1190,7 +1189,7 @@
   const ptsText = (n) => (window.JRec && JRec.ptsFor ? JRec.ptsFor(n) : [50, 30, 10, 0]).map((v, k) => (k + 1) + '位' + v).join('・');
   const validRec = (g) => g && Array.isArray(g.scores) && g.scores.length >= 3 && g.scores.length <= 5 && Array.isArray(g.rank) && g.rank.length === g.scores.length;
   const idsOf = (g) => (Array.isArray(g.ids) && g.ids.length === g.scores.length ? g.ids : g.scores.map((_, p) => pidOf(p)));
-  const recName = (g, p) => { const id = idsOf(g)[p]; return id === 'me' || !Array.isArray(g.names) ? nameOfId(id) : String(g.names[p] || nameOfId(id)); };
+  const recName = (g, p) => nameOfId(idsOf(g)[p]); // 表示は今の名前（自分の名前を変えても、CPU の呼び方を変えても、そろう）
   async function loadRecs() {
     const res = window.JRec ? await JRec.load() : { list: [] };
     return res.list.filter(validRec);
@@ -1259,7 +1258,8 @@
     const fav = favCard(st, 10);
     const isMe = id === 'me';
     let h = '<div class="bh"><b>' + (isMe ? 'マイページ' : esc(nameOfId(id)) + 'のページ') + '</b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div>';
-    h += '<div class="pf"><div class="av">' + (fav ? A.svg(fav.a) : A.svg(G.A.NE)) + '</div><div class="pn"><b id="pnm">' + esc(nameOfId(id)) + '</b>' +
+    const avA = [G.A.USHI, G.A.TORA, G.A.USAGI, G.A.TATSU][(+String(id).slice(3) - 1)];
+    h += '<div class="pf"><div class="av' + (isMe ? ' me' : '') + '">' + (isMe ? '<b>宴</b>' : A.svg(avA != null ? avA : G.A.NE)) + '</div><div class="pn"><b id="pnm">' + esc(nameOfId(id)) + '</b>' +
       (isMe ? '<button class="btn sm" id="edn">名前を変える</button>' : '<small>CPU</small>') + '</div></div>';
     h += '<div class="tabs">' + [[0, 'すべて'], [3, '3人'], [4, '4人'], [5, '5人']].map(([k, t]) => '<button class="tb' + (k === nf ? ' on' : '') + '" data-nf="' + k + '">' + t + '</button>').join('') + '</div>';
     h += '<div class="kpi"><div><small>対局</small><b>' + st.n + '</b><i>戦</i></div><div><small>平均順位</small><b>' + (st.n ? st.avg.toFixed(2) : '-') + '</b></div>' +

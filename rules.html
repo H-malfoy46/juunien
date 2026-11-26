@@ -98,7 +98,7 @@
   function cd(a, r) { return '<div class="cd ' + (r ? 'red' : 'yel') + '">' + A.svg(a) + '<i class="num"><b>' + N[a] + '</b></i><i class="kj">' + A.KANJI[a] + '</i></div>'; }
   document.querySelectorAll('[data-card]').forEach(function (el) { el.outerHTML = cd(+el.dataset.card, el.dataset.r === '1'); });
   var t = '';
-  for (var a = 0; a < 12; a++) t += '<tr><td class="ic">' + cd(a, true) + '</td><td class="nm">' + A.KANJI[a] + '<small>' + N[a] + '</small></td><td>' + H[a] + '</td></tr>';
+  for (var a = 0; a < 12; a++) t += '<tr><td class="ic">' + cd(a, true) + '</td><td class="nm">' + A.KANJI[a] + '<i class="nb">' + N[a] + '</i></td><td>' + H[a] + '</td></tr>';
   document.getElementById('ab').innerHTML = t;
 })();
 </script>
