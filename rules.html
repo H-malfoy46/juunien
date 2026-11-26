@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>十二宴 あそびかた</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<style>
+  .rules { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; line-height: 1.7; font-size: .95rem; }
+  .rules h1 { font-size: 1.5rem; letter-spacing: .2em; color: var(--red2); margin: 4px 0; }
+  .rules h2 { font-size: 1.05rem; margin: 20px 0 6px; padding-left: 8px; border-left: 4px solid var(--gold); }
+  .rules .sub { color: var(--sub); font-size: .85rem; margin: 0; }
+  .rules ol, .rules ul { padding-left: 1.3em; margin: 4px 0; }
+  .rules li { margin: 2px 0; }
+  .cards2 { display: flex; gap: 12px; align-items: center; margin: 6px 0; }
+  .cards2 .cd { width: 56px; flex: none; }
+  .ab { width: 100%; border-collapse: collapse; }
+  .ab td { border-top: 1px solid #ddcfae; padding: 4px 4px; vertical-align: middle; }
+  .ab td.ic { width: 52px; }
+  .ab td.ic .cd { width: 46px; }
+  .ab td.nm { width: 2.6em; font-weight: bold; white-space: nowrap; }
+  .ab td.nm small { color: var(--sub); font-weight: normal; margin-left: .15em; }
+  .flow { counter-reset: f; list-style: none; padding: 0 !important; display: flex; flex-wrap: wrap; gap: 4px 2px; font-size: .88rem; }
+  .flow li { background: #fffaf0; border: 1px solid #ddcfae; border-radius: 99px; padding: 1px 10px; }
+  .flow li + li::before { content: ''; }
+  .note { background: var(--paper2); border-radius: 8px; padding: 8px 12px; margin: 8px 0; font-size: .88rem; }
+</style>
+</head>
+<body>
+<a id="backbtn" href="./" style="position:sticky;top:0;z-index:50;display:inline-block;margin:8px 0 0 8px;padding:6px 14px;border-radius:99px;background:#231815;color:#f3d27a;font-size:.9rem;font-weight:bold;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.25)">&lsaquo; 戻る</a>
+<script>(function () {
+  // 戻る: 前のページ（同じ場所から来た時）へ。そうでなければ最初の画面へ。ゲームの中の窓（?in=1）では出さない
+  var b = document.getElementById("backbtn");
+  if (location.search.indexOf("in=1") >= 0) { b.parentNode.removeChild(b); return; }
+  b.onclick = function (e) {
+    try { if (document.referrer && new URL(document.referrer, location.href).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) { /* そのまま href へ */ }
+  };
+})();</script>
+<div class="rules">
+<h1>十二宴</h1>
+<p class="sub">4人　/　全12局　/　1回 15分ほど</p>
+
+<h2>札</h2>
+<div class="cards2"><span data-card="11" data-r="1"></span><span data-card="11" data-r="0"></span>
+<div>力は数字のとおり。子 1 から 亥 12 まで。<br>赤札は全員が同じ12枚を持って始める札、黄札は山（各動物2枚ずつの24枚）から引く札です。赤と黄は同じ働きです。</div></div>
+
+<h2>1局の流れ</h2>
+<ol>
+<li>山から1枚めくって真ん中に置きます。これが<b>賞札</b>で、数字がそのまま点になります。</li>
+<li>親から時計回りに、全員が手札から1枚を伏せて出し、一斉に開きます。伏せた札は、赤か黄かは見えますが、どの札かは開くまで分かりません。</li>
+<li><b>同じ動物を出した人どうしは相殺</b>。その札は力も能力もなくなります。</li>
+<li>残った札で力がいちばん大きい人の勝ち。賞札をすべて取って、自分の得点札にします。</li>
+<li>勝った人の札は手札に戻ります。相殺されずに負けた人は、札を捨てて山から1枚引きます。相殺された人は、札を捨てるだけで引きません。</li>
+<li>手札が3枚を下回った人は、3枚になるまで山から引きます。</li>
+<li>親を時計回りに次の人へ。</li>
+</ol>
+<p>山がなくなったら、捨て山の札（赤も黄も）をまぜて新しい山にします。</p>
+<p>勝つ人がいない時（全部相殺・力が同じ）は、賞札をそのまま次の局へ<b>持ち越し</b>ます。最後の局なら、そこで終わりです。</p>
+
+<h2>点を大きくする</h2>
+<ul>
+<li><span class="seal">親</span> 親が取った得点札は2倍。その代わり、親が受ける攻撃も2倍です（寅で捨てる札・巳で取られる手札・辰で取られる得点札が2枚ずつ。丑・戌を出していれば受けません）。12局で全員がちょうど3回ずつ親になります。</li>
+<li><span class="seal gold">倍</span> 最終局（第12局）は、取る得点札が2倍。親が最終局で取ると3倍。</li>
+</ul>
+<p>12局が終わって、得点札の合計がいちばん多い人の勝ちです。</p>
+
+<h2>動物の能力</h2>
+<p class="sub">相殺された札、午や未の効果に封じられた札の能力は働きません。ただし相殺された札も、ほかの人の能力からは数えられます（子・亥・亥・戌なら、亥どうしは相殺でも、子は亥がいるので13）。</p>
+<table class="ab" id="ab"></table>
+<div class="note">寅・辰は、相殺された札も、丑・戌も数えます。丑・戌が防ぐのは、寅・辰・巳の攻撃（手札を捨てさせられる・手札や得点札を取られる）だけです。丑・戌の守りは、相殺されると働きません。<br>辰は得点札を持っている全員から、くじで1枚ずつもらいます。巳は数字に関係なく、ほかの全員から1枚ずつもらいます。<br>申が化けた動物とほかの人の動物が同じなら、そこで相殺になります。<br>未で勝つと、次の局だけ効果が出ます。その局に出した自分の札の力が +3 になり、丑・戌以外のほかの人の能力（午も）を封じます。数字が変わっても、相殺は同じ動物どうしだけです（続けて未を出して 8+3=11 になっても、戌の11とは相殺しません）。自分の札が相殺された時は +3 はつきませんが、封じは働きます。<br>辰でもらう得点札は、倍率なしの動物の数字の点になります。</div>
+
+<h2>処理の順番</h2>
+<ol class="flow"><li>開く</li><li>相殺</li><li>未の効果</li><li>午</li><li>酉・申（親から時計回り）</li><li>力（子・寅・辰）</li><li>卯</li><li>勝ち負け・持ち越し</li><li>午・戌（勝った人）</li><li>寅・辰（勝った人）・巳（親から時計回り）</li><li>丑</li><li>札を戻す・引く</li></ol>
+<p class="sub">酉・申、寅・辰・巳は、親から時計回りに1人ずつ働きます。前の人の能力で場が変わると、後の人はその場で判定します（例: 親の申が酉に化けると、酉どうしで相殺になり、後の酉は働きません）。</p>
+
+<h2>見えること・見えないこと</h2>
+<p>見える: 開いた札、伏せた札の色、捨て山、山に残っている札の数（動物ごと）、得点札、<b>赤札をだれが何枚持っているか</b>（赤札は持ち主が変わっても全員に見えます。席をタップ。伏せて出した赤札がどれかは、開くまで分からないように手札に数えたままにします）。<br>見えない: 伏せた札が何か、ほかの人の手札の黄札が何か、山の順番。</p>
+
+<h2>画面</h2>
+<ul>
+<li>手札をタップすると能力が1行で出ます。もう一度タップするか「出す」で出します。</li>
+<li>卓の札をタップしても能力が出ます。席をタップすると、その人の赤札と得点札が見られます。</li>
+<li>右上の記録で、山・捨て山にある札の数と、それぞれが各局に出した札を、タブで切りかえて見られます。山や捨て山をタップすると、その数が直接開きます。</li>
+<li>右上の早送りで、動きが2倍の速さになります。</li>
+<li>最初の画面の「演出」で、ふつう（動きは控えめ）ともりもり（能力ごとの動き・揺れ・光が多い）を切りかえられます。</li>
+<li>最初の画面の「音」で、音の種類 A・B・C と、なし を切りかえられます。</li>
+</ul>
+</div>
+<script src="common.js"></script>
+<script src="art.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  var A = JArt, H = Game1.HINT, N = Game1.NUM;
+  function cd(a, r) { return '<div class="cd ' + (r ? 'red' : 'yel') + '">' + A.svg(a) + '<i class="num">' + N[a] + '</i><i class="kj">' + A.KANJI[a] + '</i></div>'; }
+  document.querySelectorAll('[data-card]').forEach(function (el) { el.outerHTML = cd(+el.dataset.card, el.dataset.r === '1'); });
+  var t = '';
+  for (var a = 0; a < 12; a++) t += '<tr><td class="ic">' + cd(a, true) + '</td><td class="nm">' + A.KANJI[a] + '<small>' + N[a] + '</small></td><td>' + H[a] + '</td></tr>';
+  document.getElementById('ab').innerHTML = t;
+})();
+</script>
+</body>
+</html>
