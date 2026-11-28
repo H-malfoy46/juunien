@@ -546,3 +546,28 @@ body { text-wrap: pretty; line-break: strict; }
 .tok5 b { position: absolute; right: -2px; bottom: 2px; background: var(--red); color: #fff; border-radius: 99px; padding: 1px 6px; font-size: 13px; line-height: 1.3; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .ftx.bt { display: flex; align-items: center; gap: 4px; }
 .ftx.bt .bottle { width: 1.5em; height: auto; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+
+/* ==== 2026-11-29 見直し ==== */
+/* 上の帯: 時計・電池の帯から離す */
+.game { padding-top: calc(env(safe-area-inset-top) + 14px); }
+/* 盤: 席と盤のふちの間に余白 */
+.board { aspect-ratio: 1 / .96; }
+.seat.s0 { bottom: 3.2cqw; }
+.seat.s2, .seat.s4, .seat.s5 { top: 3.2cqw; }
+.seat.s1 { left: 3.2cqw; }
+.seat.s3 { right: 3.2cqw; }
+/* 説明の行: 高さを決めて、中身で手札や盤が動かないように */
+.tip { height: 52px; min-height: 0; overflow: hidden; }
+.tip .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* マイページ: よく使う札を枠の真ん中に */
+.mypage .half.fav { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.mypage .half.fav .lb { align-self: stretch; text-align: left; }
+.mypage .fc { flex: 1; justify-content: center; margin-top: 4px; }
+/* 対局の流れ: 通算点の折れ線の名前 */
+.tchart { margin-top: 2px; }
+.modal .lgd { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .8rem; }
+.modal .lgd span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.modal .lgd i { width: 12px; height: 4px; border-radius: 2px; }
+
+/* 得点札の倍率: 枚数の「×2」と見分けがつくよう、朱色の「倍」にする */
+.modal .sci .mx { background: var(--red); color: #fff; padding: 1px 5px; font-size: .68rem; line-height: 1.3; }

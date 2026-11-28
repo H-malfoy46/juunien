@@ -8,6 +8,7 @@
     help: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     fast: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></svg>',
+    me: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></svg>',
     rec: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>',
   };
   const MINIBACK = '<i class="mb"></i>';
@@ -161,7 +162,7 @@
     const t = $('#tip');
     if (!t) return;
     if (a == null) { t.innerHTML = extra || ''; return; }
-    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b>' + G.hint(a, NP()) + '</span>' + (extra || '');
+    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b></span>' + (extra || '');
   }
 
   // ---- 動き ----
@@ -967,7 +968,7 @@
     const fd = D.slots[p] && !D.slots[p].face ? D.slots[p].c : null; // 伏せた札（どれを出したかは見せない）
     if (fd && fd.r) rc[fd.a]++;
     const reds = KJ.map((k, a) => '<span class="ri' + (rc[a] ? '' : ' gone') + '">' + A.svg(a) + (rc[a] > 1 ? '<b class="rn">×' + rc[a] + '</b>' : '') + '</span>').join('');
-    const sc = s.score[p].map((c) => '<span class="sci">' + (c.tok ? tokH(c.v) : cardH(c)) + (c.m > 1 ? '<em class="mx">×' + c.m + '</em>' : '') + '</span>').join('');
+    const sc = s.score[p].map((c) => '<span class="sci">' + (c.tok ? tokH(c.v) : cardH(c)) + (c.m > 1 ? '<em class="mx">' + (c.m === 2 ? '' : c.m) + '倍</em>' : '') + '</span>').join('');
     m.innerHTML = '<div class="box sm fixh seatw"><div class="bh"><b>' + pname(p) + (cfg.cpu[p] ? '<small>CPU</small>' : '') + '</b><b class="big">' + G.total(s, p) + '<small>点</small></b></div><div class="bd">' +
       '<div class="lb cnt"><i class="rb"></i>赤札 ×' + (D.seats[p].hand - D.seats[p].yel) + '</div><div class="reds">' + reds + '</div>' +
       '<div class="lb cnt"><i class="yb"></i>黄札 ×' + D.seats[p].yel + '</div>' +
@@ -1014,14 +1015,12 @@
     const rr = restCounts(true), ry = restCounts(false), ur = usedCounts(true), uy = usedCounts(false);
     const tabs = [['rest', '残り札'], ['used', '使用札']];
     const panes = {
-      rest: '<p class="note">山札と、相手が持っているかもしれない札</p>' +
-        '<div class="lb">赤札 ' + sum(rr) + '枚</div><div class="pool">' + poolH(rr, true) + '</div>' +
+      rest:         '<div class="lb">赤札 ' + sum(rr) + '枚</div><div class="pool">' + poolH(rr, true) + '</div>' +
         '<div class="lb">黄札 ' + sum(ry) + '枚</div><div class="pool">' + poolH(ry) + '</div>',
-      used: '<p class="note">捨て札と、だれかの得点札になった札</p>' +
-        '<div class="lb">赤札 ' + sum(ur) + '枚</div><div class="pool">' + poolH(ur, true) + '</div>' +
+      used:         '<div class="lb">赤札 ' + sum(ur) + '枚</div><div class="pool">' + poolH(ur, true) + '</div>' +
         '<div class="lb">黄札 ' + sum(uy) + '枚</div><div class="pool">' + poolH(uy) + '</div>',
     };
-    const m = fixedModal('cards', '<b>札</b>', tabs.map(([k]) => '<div class="pane' + (k === tab ? ' on' : '') + '" data-k="' + k + '">' + panes[k] + '</div>').join(''));
+    const m = fixedModal('cards', '<b>札情報</b>', tabs.map(([k]) => '<div class="pane' + (k === tab ? ' on' : '') + '" data-k="' + k + '">' + panes[k] + '</div>').join(''));
     m.querySelector('.bh').insertAdjacentHTML('afterend', '<div class="tabs">' + tabs.map(([k, n]) => '<button class="tb' + (k === tab ? ' on' : '') + '" data-k="' + k + '">' + n + '</button>').join('') + '</div>');
     m.querySelectorAll('.tb').forEach((bt) => {
       bt.onclick = () => m.querySelectorAll('.tb, .pane').forEach((x) => x.classList.toggle('on', x.dataset.k === bt.dataset.k));
@@ -1043,15 +1042,49 @@
       const res = h.win >= 0 ? '<b>' + h.prizeTaken + '</b>' : '<small>持越</small>';
       rows += '<tr><th>' + (h.round + 1) + (h.double ? '<i class="seal gold">倍</i>' : '') + '</th>' + cells + '<td class="rs">' + res + '</td></tr>';
     });
-    fixedModal('rec', '<b>バトルログ</b>',
-      rows ? '<table class="hist"><tr><th>局</th>' + range(s.n).map((p) => '<th' + (p === viewer ? ' class="me"' : '') + '>' + pname(p) + '</th>').join('') + '<th>点</th></tr>' + rows + '</table>' : '<span class="none">まだありません</span>');
+    const now = rows ? '<table class="hist"><tr><th>局</th>' + range(s.n).map((p) => '<th' + (p === viewer ? ' class="me"' : '') + '>' + pname(p) + '</th>').join('') + '<th>点</th></tr>' + rows + '</table>' : '<span class="none">まだありません</span>';
+    const tabs = [['now', 'この対局'], ['tot', '通算']];
+    const m = fixedModal('rec', '<b>対局の流れ</b>', '<div class="pane on" data-k="now">' + now + '</div><div class="pane" data-k="tot"><div class="none">読み込んでいます…</div></div>');
+    m.querySelector('.bh').insertAdjacentHTML('afterend', '<div class="tabs">' + tabs.map(([k, n], i) => '<button class="tb' + (i ? '' : ' on') + '" data-k="' + k + '">' + n + '</button>').join('') + '</div>');
+    m.querySelectorAll('.tb').forEach((bt) => {
+      bt.onclick = () => m.querySelectorAll('.tb, .pane').forEach((x) => x.classList.toggle('on', x.dataset.k === bt.dataset.k));
+    });
+    const n = s.n, ids = range(n).map(pidOf);
+    loadRecs().then((all) => {
+      if (!m.isConnected) return;
+      m.querySelector('.pane[data-k="tot"]').innerHTML = totChart(all.filter((g) => g.scores.length === n), ids);
+    }).catch(() => {});
+  }
+  // 対局ごとの通算点の移り変わり（同じ人数の対局。最大30戦）
+  const LCOL = ['#c99a1e', '#b5372f', '#3f7f8c', '#6c8a3a', '#7a5aa0'];
+  function totChart(list, ids) {
+    const gs = list.slice(-30);
+    if (!gs.length) return '<div class="none">まだありません</div>';
+    const base = list.length - gs.length;
+    const pre = ids.map((id) => statsOf(list.slice(0, base), id).tot);
+    const lines = ids.map((id, k) => {
+      let t = pre[k];
+      return [t].concat(gs.map((g) => { const p = idsOf(g).indexOf(id); if (p >= 0) t += num(g.scores[p]) + num(g.rankPts && g.rankPts[p]); return t; }));
+    });
+    const all = lines.flat(), lo = Math.min(0, ...all), hi = Math.max(1, ...all);
+    const W = 320, H = 170, L = 38, R = 10, T = 10, B = 18;
+    const x = (i) => L + (W - L - R) * i / gs.length;
+    const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    let h = '<svg class="rchart tchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="通算点の移り変わり">';
+    [lo, (lo + hi) / 2, hi].forEach((v) => { h += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="gl"/><text x="2" y="' + (y(v) + 4).toFixed(1) + '" class="gt">' + Math.round(v) + '</text>'; });
+    h += '<text x="' + L + '" y="' + (H - 4) + '" class="gt">' + (base + 0) + '</text><text x="' + (W - R) + '" y="' + (H - 4) + '" class="gt" text-anchor="end">' + list.length + '戦</text>';
+    lines.forEach((ln, k) => {
+      h += '<polyline fill="none" stroke="' + LCOL[k % LCOL.length] + '" stroke-width="' + (ids[k] === 'me' ? 2.6 : 1.8) + '" stroke-linejoin="round" stroke-linecap="round" points="' + ln.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '"/>';
+    });
+    h += '</svg><div class="lgd">' + ids.map((id, k) => '<span><i style="background:' + LCOL[k % LCOL.length] + '"></i>' + esc(nameOfId(id)) + ' <b>' + fmtPt(lines[k][lines[k].length - 1]) + '</b></span>').join('') + '</div>';
+    return h;
   }
 
   // ---- 画面 ----
   function gameScreen() {
     app.innerHTML = '<div class="game">' +
-      '<header class="bar"><span class="rd" id="rd"></span><span class="sp"></span><button class="tot" id="tot" aria-label="通算成績"></button>' +
-      '<button class="ib" id="rec" aria-label="バトルログ">' + IC.rec + '</button>' +
+      '<header class="bar"><span class="rd" id="rd"></span><span class="sp"></span><button class="ib" id="tot" aria-label="マイページ">' + IC.me + '</button>' +
+      '<button class="ib" id="rec" aria-label="対局の流れ">' + IC.rec + '</button>' +
       '<button class="ib' + (SPD === 2 ? ' on' : '') + '" id="spd" aria-label="速さ">' + IC.fast + '</button>' +
       '<button class="ib" id="hlp" aria-label="あそびかた">' + IC.help + '</button>' +
       '<button class="ib" id="quit" aria-label="やめる">' + IC.close + '</button></header>' +
@@ -1305,15 +1338,14 @@
     h += '<div class="tabs">' + [[3, '3人'], [4, '4人'], [5, '5人']].map(([k, t]) => '<button class="tb' + (k === nf ? ' on' : '') + '" data-nf="' + k + '">' + t + '</button>').join('') + '</div><div class="bd">';
     h += '<div class="kpi"><div><small>対局</small><b>' + st.n + '</b><i>戦</i></div><div><small>平均順位</small><b>' + (st.n ? st.avg.toFixed(2) : '-') + '</b></div>' +
       '<div><small>1位率</small><b>' + (st.n ? Math.round(st.first * 100 / st.n) : 0) + '</b><i>%</i></div><div><small>通算</small><b>' + fmtPt(st.tot) + '</b><i>点</i></div></div>';
-    h += '<div class="lb">直近20戦の順位</div>' + rankChart(st, maxN);
+    h += '<div class="lb">直近20戦</div>' + rankChart(st, maxN);
     h += '<div class="pr2"><div class="half"><div class="lb">順位の割合</div>' + (rankBars(st, maxN) || '<div class="none">-</div>') + '</div>' +
       '<div class="half fav"><div class="lb">よく使う札</div>' + (fav ? '<div class="fc">' + cardH({ a: fav.a, r: true }) + '<small>最近10戦で' + fav.c + '回</small></div>' : '<div class="none">-</div>') + '</div></div>';
     const recent = st.gs.slice(-10).reverse();
     if (recent.length) {
-      h += '<div class="lb">最近の対局（押すと各局）</div><div class="glist">' + recent.map((o, k) =>
+      h += '<div class="lb">最近の対局</div><div class="glist">' + recent.map((o, k) =>
         '<button class="gi r' + (o.rank === 1 ? 1 : o.rank === o.n ? 4 : 2) + '" data-k="' + k + '"><b>' + o.rank + '位</b><span>' + esc(String(o.g.at || '')) + '</span><i>' + o.sc + '点<small>+' + fmtPt(o.rp) + '</small></i></button>').join('') + '</div>';
     }
-    if (isMe) h += '<div class="lb">順位点 ' + ptsText(nf) + '（同点は等分）</div>';
     h += '</div>';
     m.querySelector('.box').innerHTML = h;
     m.querySelector('#xr').onclick = () => m.remove();
@@ -1340,6 +1372,7 @@
 
   // 上の帯の通算成績（自分）
   async function refreshTot() {
+    return; // 上の帯の通算の数字は 2026-11-29 にやめた（人のアイコンからマイページへ）
     const el = $('#tot');
     if (!el || !window.JRec) return;
     const g0 = gen;
