@@ -212,12 +212,12 @@
     els.forEach((el) => { if (el) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.style.animationDuration = ''; } });
   }
   // 丑の +5: 牛乳の哺乳瓶
-  const BOTTLE = '<svg class="bottle" viewBox="0 0 40 64" aria-hidden="true">' +
-    '<path d="M16.5 14c0-5.5 1.6-10 3.5-10s3.5 4.5 3.5 10z" fill="#f0b26a" stroke="#7a4a1c" stroke-width="1.6" stroke-linejoin="round"/>' +
-    '<rect x="11" y="13" width="18" height="7" rx="2" fill="#e0b52a" stroke="#7a5a0c" stroke-width="1.6"/>' +
-    '<path d="M12.5 20h15v1.5c3 2 4.5 4.5 4.5 7.5v27a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5V29c0-3 1.5-5.5 4.5-7.5z" fill="#e9f2f7" stroke="#5a4a3c" stroke-width="1.6" stroke-linejoin="round"/>' +
-    '<path d="M8.9 33.5c3.7-2 7.4 1.6 11.1 0s7.4-2 11.1 0V56a4.2 4.2 0 0 1-4.2 4.2H13.1A4.2 4.2 0 0 1 8.9 56z" fill="#fffdf6"/>' +
-    '<path d="M25 39h4M25 45h4M25 51h4" stroke="#b9a98c" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  const BOTTLE = '<svg class="bottle" viewBox="0 6 40 58" aria-hidden="true">' +
+    '<path d="M17 14c0-3.2 1.4-5.6 3-5.6s3 2.4 3 5.6z" fill="#cfcac1" stroke="#8a8378" stroke-width="1.4" stroke-linejoin="round"/>' +
+    '<rect x="11.5" y="13" width="17" height="6.5" rx="2" fill="#dedad2" stroke="#8a8378" stroke-width="1.4"/>' +
+    '<path d="M12.5 19.5h15v2c3 2 4.5 4.5 4.5 7.5v27a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5V29c0-3 1.5-5.5 4.5-7.5z" fill="#eef4f7" stroke="#6f6a62" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<path d="M8.9 33.5c3.7-2 7.4 1.6 11.1 0s7.4-2 11.1 0V56a4.2 4.2 0 0 1-4.2 4.2H13.1A4.2 4.2 0 0 1 8.9 56z" fill="#fffefa"/>' +
+    '<text x="20" y="49.5" text-anchor="middle" font-size="7.2" font-weight="bold" letter-spacing=".4" fill="#7fa0b4" font-family="Arial, Helvetica, sans-serif">MILK</text></svg>';
   const tokH = (v) => '<div class="tok5">' + BOTTLE + '<b>+' + v + '</b></div>';
   const seatQ = (p) => '.seat[data-p="' + p + '"]';
   const slotQ = (p) => '.slot[data-slot="' + p + '"] .cd';
@@ -1076,6 +1076,11 @@
       h += '<polyline fill="none" stroke="' + LCOL[k % LCOL.length] + '" stroke-width="' + (ids[k] === 'me' ? 2.6 : 1.8) + '" stroke-linejoin="round" stroke-linecap="round" points="' + ln.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '"/>';
     });
     h += '</svg><div class="lgd">' + ids.map((id, k) => '<span><i style="background:' + LCOL[k % LCOL.length] + '"></i>' + esc(nameOfId(id)) + ' <b>' + fmtPt(lines[k][lines[k].length - 1]) + '</b></span>').join('') + '</div>';
+    // 通算ポイントの表（対局の後に出る表と同じ形）
+    const rows = ids.map((id) => ({ id, st: statsOf(list, id) })).sort((a, b) => b.st.tot - a.st.tot);
+    const place = (v) => 1 + rows.filter((o) => o.st.tot > v).length;
+    h += '<table class="hist sum ttl"><tr><th>順位</th><th></th><th>素点</th><th>順位点</th><th>合計</th></tr>' +
+      rows.map((o) => '<tr class="' + (o.id === 'me' ? 'me' : '') + '"><td><b>' + place(o.st.tot) + '</b></td><th>' + esc(nameOfId(o.id)) + '</th><td>' + o.st.sc + '</td><td>' + fmtPt(o.st.rp) + '</td><td><b>' + fmtPt(o.st.tot) + '</b></td></tr>').join('') + '</table>';
     return h;
   }
 
@@ -1335,8 +1340,8 @@
     h += '<div class="pf"><div class="av' + (isMe ? ' me' : '') + '">' + (isMe ? '<b>宴</b>' : A.svg(avA != null ? avA : G.A.NE)) + '</div><div class="pn"><div class="pnr"><b id="pnm">' + esc(nameOfId(id)) + '</b>' +
       (isMe ? '<button class="ib pen" id="edn" aria-label="名前を変える">' + IC.pen + '</button>' : '') + '</div>' + (isMe ? '' : '<small>CPU</small>') + '</div></div>';
     h += '<div class="tabs">' + [[3, '3人'], [4, '4人'], [5, '5人']].map(([k, t]) => '<button class="tb' + (k === nf ? ' on' : '') + '" data-nf="' + k + '">' + t + '</button>').join('') + '</div><div class="bd">';
-    h += '<div class="kpi"><div><small>対局</small><b>' + st.n + '</b><i>戦</i></div><div><small>平均順位</small><b>' + (st.n ? st.avg.toFixed(2) : '-') + '</b></div>' +
-      '<div><small>1位率</small><b>' + (st.n ? Math.round(st.first * 100 / st.n) : 0) + '</b><i>%</i></div><div><small>通算</small><b>' + fmtPt(st.tot) + '</b><i>点</i></div></div>';
+    h += '<div class="kpi"><div><small>対局</small><b>' + st.n + '<i>戦</i></b></div><div><small>平均順位</small><b>' + (st.n ? st.avg.toFixed(2) : '-') + '</b></div>' +
+      '<div><small>1位率</small><b>' + (st.n ? Math.round(st.first * 100 / st.n) : 0) + '<i>%</i></b></div><div><small>通算</small><b>' + fmtPt(st.tot) + '<i>点</i></b></div></div>';
     h += '<div class="lb">直近20戦</div>' + rankChart(st, maxN);
     h += '<div class="pr2"><div class="half"><div class="lb">順位の割合</div>' + (rankBars(st, maxN) || '<div class="none">-</div>') + '</div>' +
       '<div class="half fav"><div class="lb">よく使う札</div>' + (fav ? '<div class="fc">' + cardH({ a: fav.a, r: true }) + '<small>最近10戦で' + fav.c + '回</small></div>' : '<div class="none">-</div>') + '</div></div>';
