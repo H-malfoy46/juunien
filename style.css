@@ -613,3 +613,9 @@ body:has(.game) { position: fixed; inset: 0; width: 100%; }
 .tok5 .bottle, .ftx.bt .bottle { filter: none; }
 /* 対局の流れの通算の表 */
 .modal .tchart + .lgd + .hist { margin-top: 14px; }
+/* ==== 2026-11-29 その4: 位置が動かない割り付け（大きさは ui.js の fitLayout で決める） ==== */
+.game .board { max-width: var(--bw, 100%); flex: none; }
+.hand { box-sizing: border-box; grid-template-columns: repeat(var(--cols, 6), var(--cw, minmax(0, 1fr))); justify-content: center; align-content: start; max-width: none; flex: none; }
+.tip, .bar { flex: none; }
+/* 席の窓: 点数の右に閉じるボタン */
+.modal .bhr { display: flex; align-items: center; gap: 6px; }

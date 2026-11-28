@@ -145,14 +145,35 @@
   }
   function canPlay() { return !busy && s && !s.over && s.phase === 'play' && G.current(s) === viewer && !cfg.cpu[viewer]; }
 
+  // 画面の割り付け: 手札は3段分の高さをいつも取っておき、盤・説明の枠・手札の位置が動かないようにする。
+  // 画面の高さに収まらない時は、先に盤を、次に手札の札を小さくする
+  const GAPX = 5, GAPY = 6, HPAD = 10, CARD_H = 1.4;
+  function fitLayout(cols) {
+    const g = $('.game'), el = $('#hand'), bar = $('.bar'), tp = $('#tip');
+    if (!g || !el || !bar || !tp) return;
+    const cs = getComputedStyle(g);
+    const W = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - bar.offsetHeight - tp.offsetHeight - HPAD - GAPY * 2 - 8;
+    let cw = Math.min(68, (W - GAPX * (cols - 1)) / cols);
+    let bw = W;
+    if (bw * 0.96 + 3 * cw * CARD_H > H) {
+      bw = Math.max(280, (H - 3 * cw * CARD_H) / 0.96);
+      if (bw * 0.96 + 3 * cw * CARD_H > H) cw = Math.max(36, (H - bw * 0.96) / (3 * CARD_H));
+    }
+    g.style.setProperty('--bw', Math.floor(bw) + 'px');
+    el.style.setProperty('--cols', cols);
+    el.style.setProperty('--cw', Math.floor(cw) + 'px');
+    el.style.height = Math.ceil(HPAD + 3 * Math.floor(cw) * CARD_H + GAPY * 2) + 'px';
+  }
+
   function renderHand() {
     const el = $('#hand');
     if (!el) return;
-    if (!handVisible()) { el.innerHTML = ''; el.style.removeProperty('--cols'); return; }
+    if (!handVisible()) { el.innerHTML = ''; fitLayout(6); return; }
     const hand = s.hands[viewer];
     const idx = hand.map((c, i) => i).sort((x, y) => (hand[x].a - hand[y].a) || (hand[y].r - hand[x].r));
-    const cols = Math.min(8, Math.max(6, Math.ceil(hand.length / 2))); // 1段は8枚まで。それ以上は3段目へ
-    el.style.setProperty('--cols', cols);
+    const cols = Math.max(6, Math.ceil(hand.length / 3)); // 1段6枚・3段まで（19枚を超えたら1段の枚数を増やす）
+    fitLayout(cols);
     el.innerHTML = idx.map((i) => '<button class="hb' + (sel === i ? ' sel' : '') + '" data-i="' + i + '" aria-label="' + KJ[hand[i].a] + '">' + cardH(hand[i]) + '</button>').join('');
     el.classList.toggle('live', canPlay());
   }
@@ -216,8 +237,8 @@
     '<path d="M17 14c0-3.2 1.4-5.6 3-5.6s3 2.4 3 5.6z" fill="#cfcac1" stroke="#8a8378" stroke-width="1.4" stroke-linejoin="round"/>' +
     '<rect x="11.5" y="13" width="17" height="6.5" rx="2" fill="#dedad2" stroke="#8a8378" stroke-width="1.4"/>' +
     '<path d="M12.5 19.5h15v2c3 2 4.5 4.5 4.5 7.5v27a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5V29c0-3 1.5-5.5 4.5-7.5z" fill="#eef4f7" stroke="#6f6a62" stroke-width="1.5" stroke-linejoin="round"/>' +
-    '<path d="M8.9 33.5c3.7-2 7.4 1.6 11.1 0s7.4-2 11.1 0V56a4.2 4.2 0 0 1-4.2 4.2H13.1A4.2 4.2 0 0 1 8.9 56z" fill="#fffefa"/>' +
-    '<text x="20" y="49.5" text-anchor="middle" font-size="7.2" font-weight="bold" letter-spacing=".4" fill="#7fa0b4" font-family="Arial, Helvetica, sans-serif">MILK</text></svg>';
+    '<path d="M8.9 30c3.7-2 7.4 1.6 11.1 0s7.4-2 11.1 0V56a4.2 4.2 0 0 1-4.2 4.2H13.1A4.2 4.2 0 0 1 8.9 56z" fill="#fffefa"/>' +
+    '<text x="20" y="42" text-anchor="middle" font-size="7.2" font-weight="bold" letter-spacing=".4" fill="#7fa0b4" font-family="Arial, Helvetica, sans-serif">MILK</text></svg>';
   const tokH = (v) => '<div class="tok5">' + BOTTLE + '<b>+' + v + '</b></div>';
   const seatQ = (p) => '.seat[data-p="' + p + '"]';
   const slotQ = (p) => '.slot[data-slot="' + p + '"] .cd';
@@ -968,7 +989,7 @@
     if (fd && fd.r) rc[fd.a]++;
     const reds = KJ.map((k, a) => '<span class="ri' + (rc[a] ? '' : ' gone') + '">' + A.svg(a) + (rc[a] > 1 ? '<b class="rn">×' + rc[a] + '</b>' : '') + '</span>').join('');
     const sc = s.score[p].map((c) => '<span class="sci">' + (c.tok ? tokH(c.v) : cardH(c)) + (c.m > 1 ? '<em class="mx">' + (c.m === 2 ? '' : c.m) + '倍</em>' : '') + '</span>').join('');
-    m.innerHTML = '<div class="box sm fixh seatw"><div class="bh"><b>' + pname(p) + (cfg.cpu[p] ? '<small>CPU</small>' : '') + '</b><b class="big">' + G.total(s, p) + '<small>点</small></b></div><div class="bd">' +
+    m.innerHTML = '<div class="box sm fixh seatw"><div class="bh"><b>' + pname(p) + (cfg.cpu[p] ? '<small>CPU</small>' : '') + '</b><span class="bhr"><b class="big">' + G.total(s, p) + '<small>点</small></b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></span></div><div class="bd">' +
       '<div class="lb cnt"><i class="rb"></i>赤札 ×' + (D.seats[p].hand - D.seats[p].yel) + '</div><div class="reds">' + reds + '</div>' +
       '<div class="lb cnt"><i class="yb"></i>黄札 ×' + D.seats[p].yel + '</div>' +
       '<div class="lb">得点札</div><div class="scs">' + (sc || '<span class="none">なし</span>') + '</div>' +
