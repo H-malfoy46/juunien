@@ -571,3 +571,31 @@ body { text-wrap: pretty; line-break: strict; }
 
 /* 得点札の倍率: 枚数の「×2」と見分けがつくよう、朱色の「倍」にする */
 .modal .sci .mx { background: var(--red); color: #fff; padding: 1px 5px; font-size: .68rem; line-height: 1.3; }
+
+/* ==== 2026-11-29 その2 ==== */
+/* 対局中は、ページごと引っぱられたり拡大したりしない（画面が動かないように） */
+html:has(.game), body:has(.game) { overflow: hidden; overscroll-behavior: none; height: 100%; }
+body:has(.game) { position: fixed; inset: 0; width: 100%; }
+.game { height: 100vh; height: 100dvh; min-height: 0; touch-action: none; -webkit-user-select: none; user-select: none; }
+/* 局数は盤の左上（山札・捨て山は少し下へ） */
+.board .rdb { position: absolute; left: 3.2cqw; top: 2.4cqw; font-style: normal; color: #d9c9a8; font-size: clamp(11px, 3.4cqw, 15px); line-height: 1; z-index: 2; }
+.board .rdb b { color: var(--gold2); font-size: 1.45em; margin-right: .1em; }
+.board:not(.n5) .deck, .board:not(.n5) .disc { top: 10.5cqw; }
+/* 説明の行: 決まった大きさの枠に、小さな字で（2行まで） */
+.tip { height: 58px; padding: 5px 0; box-sizing: border-box; }
+.tip .tx { align-self: stretch; box-sizing: border-box; height: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip;
+  overflow: hidden; background: rgba(255,250,240,.75); border: 1px solid var(--paper2); border-radius: 8px; padding: 5px 10px; font-size: .74rem; line-height: 1.5; color: var(--ink); }
+.tip .tx b { font-size: .95rem; margin-right: .45em; }
+.tip .go { align-self: center; }
+/* マイページ: 名前の右に鉛筆 */
+.mypage .pnr { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.mypage .ib.pen { width: 34px; height: 34px; flex: none; }
+.mypage .ib.pen svg { width: 18px; height: 18px; stroke: var(--sub); }
+/* 長い能力（寅・戌など）も全部入るよう3行まで */
+.tip { height: 68px; }
+.tip .tx { -webkit-line-clamp: 3; font-size: .7rem; line-height: 1.4; padding: 5px 9px; }
+.tip .tx b { font-size: .9rem; }
+/* 3行が必ず入る高さにし、改行は前後の行の長さをそろえる */
+.tip { height: 74px; }
+.tip .tx { display: block; -webkit-line-clamp: none; text-wrap: pretty; font-size: .7rem; line-height: 1.42; padding: 6px 9px; }
+.tip { height: 78px; }

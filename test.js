@@ -382,6 +382,14 @@ const J = (as) => G.judge(as.map((a, p) => ({ p, a })));
   t('卯3人: CPUは大きい方（亥）を得点札にする', sc.pend.cards[a.k].a === MI, a);
   t('卯3人: 説明は3人だけ変わる', G.hint(USAGI, 3) !== G.hint(USAGI, 4) && G.hint(USAGI, 4) === G.HINT[USAGI]);
 }
+{ // 未: 午がいても、勝てば次の局の効果は出る（午の封じはその局だけ）
+  const s = setup({ oya: 0, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: DECK() });
+  playAll(s, [HITSUJI, UMA, NE, USHI]);
+  t('未: 午がいる局で勝っても、次の局の効果が出る', last(s).win === 0 && s.hitsuji === 0, [last(s).win, s.hitsuji]);
+  const s2 = setup({ oya: 0, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: DECK() });
+  playAll(s2, [HITSUJI, HITSUJI, INO, NE]);
+  t('未: 相殺された未は効果なし', s2.hitsuji === -1);
+}
 { // 12局で親が3回ずつ
   const s = G.create({ seed: 3 });
   while (!G.over(s)) G.apply(s, G.legal(s, G.current(s))[0]);

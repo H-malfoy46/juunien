@@ -144,6 +144,8 @@
     const umaOn = pl.some((x, i) => act(i) && !sealed(i) && x.a === UMA);
     // 午は相手の能力を封じる。丑・戌は相手の能力を受けないので、午には封じられない
     const abil = pl.map((x, i) => act(i) && !sealed(i) && (!umaOn || x.a === UMA || GUARD(x.a)));
+    // 午にだけ封じられた札（午の封じはその局だけなので、未の「次の局」の効果は残る 2026-11-29）
+    const umaOff = pl.map((x, i) => act(i) && !sealed(i) && !abil[i]);
     const pw = pl.map((x, i) => {
       if (!act(i)) return null;
       let v = NUM[x.a];
@@ -164,7 +166,7 @@
       pw.forEach((v, i) => { if (v == null) return; if (v > mx) { mx = v; win = i; c = 1; } else if (v === mx) c++; });
       if (c > 1) { win = -1; tie = true; }
     }
-    return { cancel, triple, umaOn, buffOn, abil, pw, win, usagi, tie };
+    return { cancel, triple, umaOn, buffOn, abil, umaOff, pw, win, usagi, tie };
   }
 
   // 相手の能力を受けない人（能力が生きている丑・戌を出した人。相殺されたり未に封じられたりすると守られない）
@@ -412,7 +414,7 @@
     s.pend = null;
     s.round++;
     // 未で勝った人は、次の局に効果が出る
-    s.hitsuji = wAbil && wa === HITSUJI ? winP : -1;
+    s.hitsuji = (wAbil || (winP >= 0 && j.umaOff[j.win])) && wa === HITSUJI ? winP : -1;
     // 最終局だけが倍の局（同じ動物が3枚以上出た次の局の倍は、2026-11-25 にやめた）
     s.double = s.round === s.rounds - 1;
     if (s.round >= s.rounds) { s.over = true; s.phase = 'over'; emit(s, { t: 'end' }); }
@@ -445,7 +447,7 @@
       kept[winP] = true;
       let v = pv;
       if (ab && wa === UMA) v += 6.5;
-      if (ab && wa === HITSUJI && s.round < s.rounds - 1) pts[winP] += 4;
+      if ((ab || j.umaOff[j.win]) && wa === HITSUJI && s.round < s.rounds - 1) pts[winP] += 4;
       if (n === 3 && j.usagi) { pts[winP] += 7 * m; cards[winP] += 1; } // 3人戦の卯: 2枚もらう
       pts[winP] += v * m;
       if (ab && wa === INU && tots[winP] <= Math.min(...tots)) pts[winP] += 6.5 * m;

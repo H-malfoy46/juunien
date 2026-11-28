@@ -8,6 +8,7 @@
     help: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     fast: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>',
     me: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></svg>',
     rec: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>',
   };
@@ -131,9 +132,7 @@
   function renderBoard() {
     const b = $('#board');
     if (!b) return;
-    b.innerHTML = boardH();
-    const rd = $('#rd');
-    if (rd) rd.innerHTML = '<b>' + Math.min(D.round + 1, s.rounds) + '</b><small>/' + s.rounds + '</small>';
+    b.innerHTML = boardH() + '<i class="rdb"><b>' + Math.min(D.round + 1, s.rounds) + '</b>/' + s.rounds + '</i>';
   }
 
   // ---- 手札 ----
@@ -161,8 +160,8 @@
   function tip(a, extra) {
     const t = $('#tip');
     if (!t) return;
-    if (a == null) { t.innerHTML = extra || ''; return; }
-    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b></span>' + (extra || '');
+    if (a == null) { t.innerHTML = '<span class="tx"></span>' + (extra || ''); return; }
+    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b><span class="sk">' + G.hint(a, NP()) + '</span></span>' + (extra || '');
   }
 
   // ---- 動き ----
@@ -1083,7 +1082,7 @@
   // ---- 画面 ----
   function gameScreen() {
     app.innerHTML = '<div class="game">' +
-      '<header class="bar"><span class="rd" id="rd"></span><span class="sp"></span><button class="ib" id="tot" aria-label="マイページ">' + IC.me + '</button>' +
+      '<header class="bar"><span class="sp"></span><button class="ib" id="tot" aria-label="マイページ">' + IC.me + '</button>' +
       '<button class="ib" id="rec" aria-label="対局の流れ">' + IC.rec + '</button>' +
       '<button class="ib' + (SPD === 2 ? ' on' : '') + '" id="spd" aria-label="速さ">' + IC.fast + '</button>' +
       '<button class="ib" id="hlp" aria-label="あそびかた">' + IC.help + '</button>' +
@@ -1333,8 +1332,8 @@
     const isMe = id === 'me';
     let h = '<div class="bh"><b>' + (isMe ? 'マイページ' : esc(nameOfId(id)) + 'のページ') + '</b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div>';
     const avA = [G.A.USHI, G.A.TORA, G.A.USAGI, G.A.TATSU][(+String(id).slice(3) - 1)];
-    h += '<div class="pf"><div class="av' + (isMe ? ' me' : '') + '">' + (isMe ? '<b>宴</b>' : A.svg(avA != null ? avA : G.A.NE)) + '</div><div class="pn"><b id="pnm">' + esc(nameOfId(id)) + '</b>' +
-      (isMe ? '<button class="btn sm" id="edn">名前を変える</button>' : '<small>CPU</small>') + '</div></div>';
+    h += '<div class="pf"><div class="av' + (isMe ? ' me' : '') + '">' + (isMe ? '<b>宴</b>' : A.svg(avA != null ? avA : G.A.NE)) + '</div><div class="pn"><div class="pnr"><b id="pnm">' + esc(nameOfId(id)) + '</b>' +
+      (isMe ? '<button class="ib pen" id="edn" aria-label="名前を変える">' + IC.pen + '</button>' : '') + '</div>' + (isMe ? '' : '<small>CPU</small>') + '</div></div>';
     h += '<div class="tabs">' + [[3, '3人'], [4, '4人'], [5, '5人']].map(([k, t]) => '<button class="tb' + (k === nf ? ' on' : '') + '" data-nf="' + k + '">' + t + '</button>').join('') + '</div><div class="bd">';
     h += '<div class="kpi"><div><small>対局</small><b>' + st.n + '</b><i>戦</i></div><div><small>平均順位</small><b>' + (st.n ? st.avg.toFixed(2) : '-') + '</b></div>' +
       '<div><small>1位率</small><b>' + (st.n ? Math.round(st.first * 100 / st.n) : 0) + '</b><i>%</i></div><div><small>通算</small><b>' + fmtPt(st.tot) + '</b><i>点</i></div></div>';
