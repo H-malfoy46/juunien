@@ -37,6 +37,10 @@
     '能力なし',
   ];
 
+  // 3人戦の卯（ほかの2人が相殺すると、卯は相殺がなくても勝つので、2枚もらえるようにした 2026-11-28）
+  const HINT_USAGI3 = '相殺が発生した時、山札から2枚引き、手札と得点札に1枚ずつ加える';
+  const hint = (a, n) => (a === USAGI && n === 3 ? HINT_USAGI3 : HINT[a]);
+
   function emit(s, e) { e.seq = s.events.length; s.events.push(e); }
   const total = (s, p) => s.score[p].reduce((t, c) => t + c.v, 0);
   const prizeValue = (s) => s.prize.reduce((t, c) => t + NUM[c.a], 0);
@@ -120,9 +124,11 @@
     if (pd.type === 'tori') return [{ type: 'tori', redraw: false }, { type: 'tori', redraw: true }];
     if (pd.type === 'saru') return [{ type: 'saru', a: -1 }].concat(pd.opts.map((a) => ({ type: 'saru', a })));
     if (pd.type === 'target') return pd.opts.map((q) => ({ type: 'target', q }));
+    // 卯（3人）: k は手札にする札の番号（もう1枚は得点札）。1枚しか引けなかった時は k = -1 で得点札にする
+    if (pd.type === 'usagi') return pd.cards.length > 1 ? [{ type: 'usagi', k: 0 }, { type: 'usagi', k: 1 }] : [{ type: 'usagi', k: 0 }, { type: 'usagi', k: -1 }];
     return [];
   }
-  const same = (x, a) => !!a && typeof a === 'object' && x.type === a.type && x.i === a.i && x.redraw === a.redraw && x.a === a.a && x.q === a.q;
+  const same = (x, a) => !!a && typeof a === 'object' && x.type === a.type && x.i === a.i && x.redraw === a.redraw && x.a === a.a && x.q === a.q && x.k === a.k;
 
   // 1局の判定（純粋関数）。pl: [{p, a}]（a は申のコピー後の動物）
   // buff: 前の局に未で勝った人（この局は力 +3、丑・戌以外のほかの人の能力を封じる）。いなければ -1
@@ -203,6 +209,23 @@
     } else if (s.phase === 'target') {
       s.pend = null;
       settle(s, a.q);
+    } else if (s.phase === 'usagi') {
+      const cs = s.pend.cards;
+      const toHand = a.k >= 0 ? cs[a.k] : null;
+      const toScore = cs.find((c) => c !== toHand) || null;
+      if (toHand) s.hands[p].push(toHand);
+      let sc = null;
+      if (toScore) {
+        const m = mult(s, p);
+        sc = Object.assign({}, toScore, { m, v: NUM[toScore.a] * m });
+        if (toScore.r) s.redGone[toScore.o][toScore.a] = true;
+        s.score[p].push(sc);
+      }
+      s.rv.usagi = { p, hand: toHand, score: sc };
+      emit(s, { t: 'usagi', p, hand: toHand, score: sc, pts: sc ? sc.v : 0 });
+      s.pend = null;
+      s.phase = 'play';
+      settle(s);
     }
     return {};
   }
@@ -264,6 +287,17 @@
     rv.j = j;
     const winP = j.win >= 0 ? rv.played[j.win].p : -1;
     emit(s, { t: 'judge', eff: rv.eff.slice(), cancel: rv.played.filter((x, i) => j.cancel[i]).map((x) => x.p), pw: rv.played.map((x, i) => ({ p: x.p, v: j.pw[i] })), win: winP, usagi: j.usagi, tie: j.tie, umaOn: j.umaOn });
+    // 3人戦の卯: 相殺が起きたら山から2枚引き、手札と得点札に1枚ずつ（どちらにするかは卯の持ち主が選ぶ）
+    if (s.n === 3 && j.usagi && winP >= 0) {
+      const cards = [];
+      for (let k = 0; k < 2; k++) { const c = drawCard(s); if (c) cards.push(c); }
+      if (cards.length) {
+        s.phase = 'usagi';
+        s.pend = { type: 'usagi', p: winP, cards };
+        emit(s, { t: 'usagiPeek', p: winP, n: cards.length });
+        return;
+      }
+    }
     settle(s);
   }
 
@@ -302,6 +336,13 @@
       s.carry = s.prize.length > 0;
       emit(s, { t: 'carry', n: s.prize.length });
     }
+    // 丑: 勝敗に関わらず +5 点（賞札の点が入った直後、札が動く前に受け取る 2026-11-28）
+    pl.forEach((x, i) => {
+      if (!j.abil[i] || rv.eff[i] !== USHI) return;
+      const sc = { id: -1 - s.tok++, a: USHI, r: false, o: -1, m: 1, v: 5, tok: true };
+      s.score[x.p].push(sc);
+      emit(s, { t: 'ushi', p: x.p, c: sc, pts: 5 });
+    });
     // 寅・辰（勝った人）と巳は、親から時計回り（出した順）に働く。丑・戌で守られている人は受けない
     // 親は点が2倍になる代わりに、受ける攻撃も2倍（2枚ずつ）
     const hits = (q) => (q === rv.oya ? 2 : 1);
@@ -353,13 +394,6 @@
       const c = drawCard(s);
       if (c) { s.hands[q].push(c); emit(s, { t: 'draw', p: q, c }); }
     });
-    // 丑: 勝敗に関わらず +5 点（局の最後に、点の札として受け取る）
-    pl.forEach((x, i) => {
-      if (!j.abil[i] || rv.eff[i] !== USHI) return;
-      const sc = { id: -1 - s.tok++, a: USHI, r: false, o: -1, m: 1, v: 5, tok: true };
-      s.score[x.p].push(sc);
-      emit(s, { t: 'ushi', p: x.p, c: sc, pts: 5 });
-    });
     // 手札が0枚になった人は、山から1枚引く（親から時計回り）
     range(s.n).map((k) => (rv.oya + k) % s.n).forEach((q) => {
       if (s.hands[q].length) return;
@@ -370,6 +404,7 @@
       round: rv.round, oya: rv.oya, double: rv.double, played: pl.map((x) => ({ p: x.p, a: x.c.a, r: x.c.r })), eff: rv.eff.slice(),
       cancel: j.cancel.slice(), pw: j.pw.slice(), win: winP, winA: wa, usagi: j.usagi, tie: j.tie, umaOn: j.umaOn, buff: j.buffOn ? s.hitsuji : -1, umaOn0: rv.j0.umaOn, triple: j.triple,
       copy: rv.copy, tori: rv.tori ? { p: rv.tori.p, redraw: rv.tori.redraw } : null, prizeTaken: rv.prizeTaken,
+      usagi3: rv.usagi ? { p: rv.usagi.p, pts: rv.usagi.score ? rv.usagi.score.v : 0 } : null,
     };
     s.history.push(h);
     s.played = [];
@@ -411,6 +446,7 @@
       let v = pv;
       if (ab && wa === UMA) v += 6.5;
       if (ab && wa === HITSUJI && s.round < s.rounds - 1) pts[winP] += 4;
+      if (n === 3 && j.usagi) { pts[winP] += 7 * m; cards[winP] += 1; } // 3人戦の卯: 2枚もらう
       pts[winP] += v * m;
       if (ab && wa === INU && tots[winP] <= Math.min(...tots)) pts[winP] += 6.5 * m;
       if (ab && wa === TORA) range(n).forEach((q) => { if (q !== winP && !guarded(q)) cards[q] -= (q === s.oya ? 2 : 1); });
@@ -557,6 +593,12 @@
       const si = pl.findIndex((x) => x.p === p);
       return { type: 'saru', a: bestSaru(s, pl, si, s.pend.opts, prizeValue(s), left) };
     }
+    if (s.phase === 'usagi') {
+      // 数字の大きい方を得点札に、小さい方を手札に
+      const cs = s.pend.cards;
+      if (cs.length < 2) return { type: 'usagi', k: -1 };
+      return { type: 'usagi', k: NUM[cs[0].a] <= NUM[cs[1].a] ? 0 : 1 };
+    }
     if (s.phase === 'target') {
       let b = s.pend.opts[0];
       s.pend.opts.forEach((q) => {
@@ -569,7 +611,7 @@
   }
 
   return {
-    name: '十二宴', N, ROUNDS, COPIES, NUM, HINT, roundsFor, A: { NE, USHI, TORA, USAGI, TATSU, MI, UMA, HITSUJI, SARU, TORI, INU, INO },
+    name: '十二宴', N, ROUNDS, COPIES, NUM, HINT, hint, roundsFor, A: { NE, USHI, TORA, USAGI, TATSU, MI, UMA, HITSUJI, SARU, TORI, INU, INO },
     create, current, over, legal, apply, result, cpu, judge, total, prizeValue, mult, drawCard,
   };
 });

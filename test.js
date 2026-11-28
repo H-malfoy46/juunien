@@ -10,22 +10,23 @@ function t(name, cond, info) {
 
 // 場面を作る。hands: 各席の手札の動物 / prize: 賞札 / deck: 山（末尾から引く） / score: 得点札
 function setup(o) {
-  const s = G.create({ seed: o.seed || 1 });
+  const n = o.hands.length;
+  const s = G.create({ seed: o.seed || 1, n });
   let id = 1000;
   const all = [];
   const mk = (a, r, ow) => { const c = { id: id++, a, r: !!r, o: r ? ow : -1 }; all.push(c); return c; };
   s.round = o.round || 0;
   s.oya = o.oya || 0;
-  s.oya0 = (s.oya - s.round + 48) % 4;
+  s.oya0 = (s.oya - s.round + 60 * n) % n;
   s.hands = o.hands.map((h, p) => h.map((a) => mk(a, true, p)));
   s.prize = (o.prize || []).map((a) => mk(a));
   s.deck = (o.deck || []).map((a) => mk(a));
   s.discard = (o.discard || []).map((a) => mk(a));
-  s.score = (o.score || [[], [], [], []]).map((h) => h.map((a) => Object.assign(mk(a), { m: 1, v: G.NUM[a] })));
+  s.score = (o.score || Array.from({ length: n }, () => [])).map((h) => h.map((a) => Object.assign(mk(a), { m: 1, v: G.NUM[a] })));
   s.cards = all;
   s.double = !!o.double;
   s.carry = false;
-  s.order = [0, 1, 2, 3].map((k) => (s.oya + k) % 4).filter((q) => s.hands[q].length);
+  s.order = Array.from({ length: n }, (_, k) => (s.oya + k) % n).filter((q) => s.hands[q].length);
   s.played = [];
   s.phase = 'play';
   s.events = [];
@@ -114,7 +115,7 @@ const J = (as) => G.judge(as.map((a, p) => ({ p, a })));
   const s = setup({ oya: 1, hands: [FILL, FILL, FILL, FILL], prize: [TORA], deck: DECK() });
   playAll(s, [USHI, NE, NE, NE]);
   t('丑: 勝つと賞札（寅3）＋5点＝8点、丑は手札に戻る', last(s).win === 0 && G.total(s, 0) === 8 && s.hands[0].length === 12, G.total(s, 0));
-  t('丑: 5点は賞札を取った後（局の最後）にもらう', evs(s, 'ushi')[0].seq > evs(s, 'take')[0].seq);
+  t('丑: 5点は賞札を取った直後、札が動く前にもらう', evs(s, 'ushi')[0].seq > evs(s, 'take')[0].seq && evs(s, 'ushi')[0].seq < evs(s, 'back')[0].seq && evs(s, 'ushi')[0].seq < evs(s, 'discard')[0].seq);
 }
 { // 丑・戌: 相手の能力を受けない（午に封じられない）
   const s = setup({ oya: 1, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: DECK() });
@@ -358,6 +359,28 @@ const J = (as) => G.judge(as.map((a, p) => ({ p, a })));
   const s = setup({ oya: 1, hands: [FILL, FILL, FILL, FILL], prize: [NE], deck: [], discard: [TORA, TORA, TORA, TORA, TORA, TORA] });
   playAll(s, [INO, NE, USHI, MI]);
   t('山が尽きたら捨て札をまぜて山にする', s.reshuffles >= 1 && evs(s, 'reshuffle').length >= 1);
+}
+{ // 卯（3人）: ほかの2人が相殺したら、山から2枚引いて手札と得点札に1枚ずつ（自分で選ぶ）
+  const s = setup({ oya: 0, hands: [FILL, FILL, FILL], prize: [TORA], deck: [NE, NE, INO, MI] });
+  playAll(s, [USAGI, NE, NE]);
+  t('卯3人: 相殺で選ぶ番になり、山の2枚（亥・巳）が見える', s.phase === 'usagi' && s.pend.p === 0 && s.pend.cards.map((c) => c.a).sort().join() === [MI, INO].sort().join(), s.pend);
+  const toH = s.pend.cards.findIndex((c) => c.a === MI);
+  G.apply(s, { type: 'usagi', k: toH });
+  t('卯3人: 巳は手札へ、亥は得点札へ（親なので 12×2＝24点）・賞札の寅3×2も', s.hands[0].some((c) => c.a === MI && !c.r) && s.score[0].some((c) => c.a === INO && c.v === 24) && G.total(s, 0) === 30, G.total(s, 0));
+  t('卯3人: 卯は勝ったので手札に戻る（12−1＋1＋1＝13枚）', s.hands[0].length === 13 && last(s).usagi3 && last(s).usagi3.pts === 24, s.hands[0].length);
+  const s4 = setup({ oya: 0, hands: [FILL, FILL, FILL, FILL], prize: [TORA], deck: [NE, NE, INO, MI] });
+  playAll(s4, [USAGI, NE, NE, TORA]);
+  t('卯4人: 2枚は引かず、これまでどおり勝つだけ', s4.phase === 'play' && last(s4).win === 0 && !last(s4).usagi3 && evs(s4, 'usagiPeek').length === 0);
+  const s1 = setup({ oya: 1, hands: [FILL, FILL, FILL], prize: [TORA], deck: [INO] });
+  playAll(s1, [USAGI, NE, NE]);
+  t('卯3人: 1枚しか引けない時は、手札か得点札を選ぶ', s1.phase === 'usagi' && s1.pend.cards.length === 1 && G.legal(s1, 0).length === 2);
+  G.apply(s1, { type: 'usagi', k: -1 });
+  t('卯3人: 1枚を得点札にした', s1.score[0].some((c) => c.a === INO && c.v === 12));
+  const sc = setup({ oya: 0, hands: [FILL, FILL, FILL], prize: [TORA], deck: [NE, NE, INO, MI] });
+  playAll(sc, [USAGI, NE, NE]);
+  const a = G.cpu(sc, 0);
+  t('卯3人: CPUは大きい方（亥）を得点札にする', sc.pend.cards[a.k].a === MI, a);
+  t('卯3人: 説明は3人だけ変わる', G.hint(USAGI, 3) !== G.hint(USAGI, 4) && G.hint(USAGI, 4) === G.HINT[USAGI]);
 }
 { // 12局で親が3回ずつ
   const s = G.create({ seed: 3 });

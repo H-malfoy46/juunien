@@ -15,6 +15,7 @@ function check(s) {
   s.score.forEach((h) => h.forEach((c) => { if (!c.tok) ids.push(c.id); }));
   s.played.forEach((x) => ids.push(x.c.id));
   if (s.pend && s.pend.type === 'tori') ids.push(s.pend.nw.id); // 酉がめくって選んでいる途中の札
+  if (s.pend && s.pend.type === 'usagi') s.pend.cards.forEach((c) => ids.push(c.id)); // 3人戦の卯が引いて選んでいる途中の札
   if (ids.length !== s.cards.length || new Set(ids).size !== s.cards.length) fail('札の枚数 ' + ids.length + ' / 重なりなし ' + new Set(ids).size);
   for (let p = 0; p < s.n; p++) { const t = G.total(s, p); if (t < 0 || !Number.isFinite(t)) fail('得点がおかしい ' + t); }
   if (s.cards.length !== 12 * s.n + 24) fail('札の総数が合わない ' + s.cards.length);

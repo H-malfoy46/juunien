@@ -161,7 +161,7 @@
     const t = $('#tip');
     if (!t) return;
     if (a == null) { t.innerHTML = extra || ''; return; }
-    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b>' + G.HINT[a] + '</span>' + (extra || '');
+    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b>' + G.hint(a, NP()) + '</span>' + (extra || '');
   }
 
   // ---- 動き ----
@@ -195,12 +195,12 @@
     await wait(f.d || 420);
     el.remove();
   }
-  function floatTxt(p, txt, neg) {
+  function floatTxt(p, txt, neg, html) {
     const r = rectOf('.seat[data-p="' + p + '"]');
     if (!r) return;
     const el = document.createElement('div');
-    el.className = 'ftx' + (neg ? ' neg' : '');
-    el.textContent = txt;
+    el.className = 'ftx' + (neg ? ' neg' : '') + (html ? ' bt' : '');
+    if (html) el.innerHTML = html; else el.textContent = txt;
     el.style.left = (r.left + r.width / 2) + 'px';
     el.style.top = (r.top + r.height / 2) + 'px';
     el.style.animationDuration = (1100 / SPD) + 'ms';
@@ -211,6 +211,14 @@
     const els = all ? document.querySelectorAll(q) : [$(q)];
     els.forEach((el) => { if (el) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.style.animationDuration = ''; } });
   }
+  // 丑の +5: 牛乳の哺乳瓶
+  const BOTTLE = '<svg class="bottle" viewBox="0 0 40 64" aria-hidden="true">' +
+    '<path d="M16.5 14c0-5.5 1.6-10 3.5-10s3.5 4.5 3.5 10z" fill="#f0b26a" stroke="#7a4a1c" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<rect x="11" y="13" width="18" height="7" rx="2" fill="#e0b52a" stroke="#7a5a0c" stroke-width="1.6"/>' +
+    '<path d="M12.5 20h15v1.5c3 2 4.5 4.5 4.5 7.5v27a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5V29c0-3 1.5-5.5 4.5-7.5z" fill="#e9f2f7" stroke="#5a4a3c" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<path d="M8.9 33.5c3.7-2 7.4 1.6 11.1 0s7.4-2 11.1 0V56a4.2 4.2 0 0 1-4.2 4.2H13.1A4.2 4.2 0 0 1 8.9 56z" fill="#fffdf6"/>' +
+    '<path d="M25 39h4M25 45h4M25 51h4" stroke="#b9a98c" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  const tokH = (v) => '<div class="tok5">' + BOTTLE + '<b>+' + v + '</b></div>';
   const seatQ = (p) => '.seat[data-p="' + p + '"]';
   const slotQ = (p) => '.slot[data-slot="' + p + '"] .cd';
   const handTarget = (p) => (p === viewer && handVisible() ? '#hand' : seatQ(p));
@@ -778,12 +786,25 @@
       const seat = rectOf(seatQ(e.p));
       if (MORI() && seat) { fxAt(seat, 'mshield', MS.shield, 800); sparks(seat, 8, 'blue'); }
       const from = D.seats[e.p].score;
-      await moves([{ src: '#mid', dst: seatQ(e.p), seat: true, html: '<div class="tok5">' + A.svg(AN.USHI) + '<b>+5</b></div>', d: 620, s1: 0.6, mut: () => { D.seats[e.p].score += e.pts; } }]);
+      await moves([{ src: '#mid', dst: seatQ(e.p), seat: true, html: tokH(e.pts), d: 520, s1: 0.6, mut: () => { D.seats[e.p].score += e.pts; } }]);
       snd('take');
-      floatTxt(e.p, '丑 +' + e.pts);
+      floatTxt(e.p, '', false, BOTTLE + '<b>+' + e.pts + '</b>');
       addCls(seatQ(e.p), 'gain');
       if (MORI()) await countUp(e.p, from, from + e.pts);
-      await wait(MORI() ? 650 : 750);
+      await wait(MORI() ? 450 : 550);
+    } else if (t === 'usagiPeek') {
+      // 卯（3人戦）: 相殺が起きたので、山から2枚引く（中身は卯の持ち主だけが見る）
+      addCls(slotQ(e.p), 'pulse');
+      snd1('skill_usagi');
+      await wait(380);
+    } else if (t === 'usagi') {
+      // 選んだ1枚は手札へ、もう1枚は得点札へ
+      const list = [];
+      if (e.score) list.push({ src: '#deck .cd', dst: seatQ(e.p), seat: true, html: cardH(e.score), d: 480, mut: () => { D.deckN = Math.max(0, D.deckN - 1); D.seats[e.p].score += e.pts; } });
+      if (e.hand) list.push({ src: '#deck .cd', dst: handTarget(e.p), seat: true, html: e.hand.r ? cardH(e.hand) : cardH(null, { back: 'yb' }), d: 480, mut: () => { D.deckN = Math.max(0, D.deckN - 1); D.seats[e.p].hand++; if (!e.hand.r) D.seats[e.p].yel++; } });
+      await moves(list);
+      if (e.score) { snd('take'); floatTxt(e.p, '+' + e.pts); addCls(seatQ(e.p), 'gain'); }
+      await wait(320);
     } else if (t === 'end') {
       await wait(200);
     }
@@ -847,6 +868,13 @@
         '<button class="ob" data-v="1">' + cardH(pd.nw) + '<small>めくった札</small></button></div>');
       $('#ask').querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => act({ type: 'tori', redraw: b.dataset.v === '1' }); });
       addCls('.pz:last-child .cd', 'pulse');
+    } else if (pd.type === 'usagi') {
+      const cs = pd.cards;
+      const opts = cs.length > 1
+        ? cs.map((c, k) => '<button class="ob" data-k="' + k + '">' + cardH(c) + '<small>手札へ</small></button>').join('')
+        : '<button class="ob" data-k="0">' + cardH(cs[0]) + '<small>手札へ</small></button><button class="ob" data-k="-1">' + cardH(cs[0]) + '<small>得点札へ</small></button>';
+      askPanel('<div class="q">' + A.svg(G.A.USAGI, 'qi') + '<span>' + (cs.length > 1 ? '手札にする札は？（残りは得点札）' : '引いた札をどちらへ？') + '</span></div><div class="opts two">' + opts + '</div>');
+      $('#ask').querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => act({ type: 'usagi', k: +b.dataset.k }); });
     } else if (pd.type === 'saru') {
       askPanel('<div class="q">' + A.svg(G.A.SARU, 'qi') + '<span>化ける動物</span></div><div class="opts">' + pd.opts.map((a) => '<button class="ob" data-a="' + a + '">' + cardH({ a, r: false }) + '</button>').join('') +
         '</div><div class="row"><button class="btn" data-a="-1">このまま</button></div>');
@@ -939,40 +967,68 @@
     const fd = D.slots[p] && !D.slots[p].face ? D.slots[p].c : null; // 伏せた札（どれを出したかは見せない）
     if (fd && fd.r) rc[fd.a]++;
     const reds = KJ.map((k, a) => '<span class="ri' + (rc[a] ? '' : ' gone') + '">' + A.svg(a) + (rc[a] > 1 ? '<b class="rn">×' + rc[a] + '</b>' : '') + '</span>').join('');
-    const sc = s.score[p].map((c) => '<span class="sci">' + (c.tok ? '<div class="tok5 sm">' + A.svg(G.A.USHI) + '<b>+' + c.v + '</b></div>' : cardH(c)) + (c.m > 1 ? '<em class="mx">×' + c.m + '</em>' : '') + '</span>').join('');
-    m.innerHTML = '<div class="box sm"><div class="bh"><b>' + pname(p) + (cfg.cpu[p] ? '<small>CPU</small>' : '') + '</b><b class="big">' + G.total(s, p) + '<small>点</small></b></div>' +
+    const sc = s.score[p].map((c) => '<span class="sci">' + (c.tok ? tokH(c.v) : cardH(c)) + (c.m > 1 ? '<em class="mx">×' + c.m + '</em>' : '') + '</span>').join('');
+    m.innerHTML = '<div class="box sm fixh seatw"><div class="bh"><b>' + pname(p) + (cfg.cpu[p] ? '<small>CPU</small>' : '') + '</b><b class="big">' + G.total(s, p) + '<small>点</small></b></div><div class="bd">' +
       '<div class="lb cnt"><i class="rb"></i>赤札 ×' + (D.seats[p].hand - D.seats[p].yel) + '</div><div class="reds">' + reds + '</div>' +
       '<div class="lb cnt"><i class="yb"></i>黄札 ×' + D.seats[p].yel + '</div>' +
       '<div class="lb">得点札</div><div class="scs">' + (sc || '<span class="none">なし</span>') + '</div>' +
-      '<div class="row"><button class="btn" id="pp">' + (p === 0 ? 'マイページ' : pname(p) + 'のページ') + '</button></div></div>';
+      '</div><div class="row ft"><button class="btn" id="pp">' + (p === 0 ? 'マイページ' : pname(p) + 'のページ') + '</button></div></div>';
     document.body.appendChild(m);
     m.onclick = () => m.remove();
     m.querySelector('#pp').onclick = (ev) => { ev.stopPropagation(); m.remove(); playerPage(pidOf(p)); };
   }
 
-  // ---- 記録（まだ見えていない札の数・それぞれが出した札） ----
-  // 山に残っている札を動物ごとに数える（まだ画面でめくっていない賞札は山にあるものとして数える）
-  function unseenCounts(red) {
+  // ---- 札の情報: 残り札（山と相手の手札＝まだ見えていない札）・使用札（捨て札と得点札） ----
+  function usedCounts(red) {
     const cnt = Array(12).fill(0);
-    const shownPrize = new Set(D.prize.map((c) => c.id));
-    const add = (c) => { if (!!c.r === red) cnt[c.a]++; };
-    s.deck.forEach(add);
-    s.prize.forEach((c) => { if (!shownPrize.has(c.id)) add(c); });
+    const add = (c) => { if (!c.tok && !!c.r === red) cnt[c.a]++; };
+    s.discard.slice(0, D.disc.n).forEach(add);
+    s.score.forEach((sc) => sc.forEach(add));
     return cnt;
   }
-  // 捨て山の札を動物ごとに数える（画面で捨て山に届いた分だけ）
-  function discCounts(red) {
-    const cnt = Array(12).fill(0);
-    s.discard.slice(0, D.disc.n).forEach((c) => { if (!!c.r === red) cnt[c.a]++; });
-    return cnt;
+  // 全部の札から、自分の手札・使用札・場や賞札で見えている札を引いた残り（勝って手札に戻った札は残り札）
+  function restCounts(red) {
+    const cnt = Array(12).fill(red ? s.n : G.COPIES);
+    const sub = (c) => { if (c && !c.tok && !!c.r === red) cnt[c.a]--; };
+    s.hands[viewer].forEach(sub);
+    const used = usedCounts(red);
+    used.forEach((v, a) => { cnt[a] -= v; });
+    D.prize.forEach(sub);
+    range(s.n).forEach((p) => { const sl = D.slots[p]; if (sl && (sl.face || p === viewer)) sub(sl.c); });
+    return cnt.map((v) => Math.max(0, v));
   }
   const poolH = (cnt, red) => cnt.map((n, a) => '<span class="pc' + (red ? ' red' : '') + (n ? '' : ' zero') + '">' + A.svg(a) + '<b>' + n + '</b></span>').join('');
-  function recInfo(tab) {
-    tab = tab || 'hist';
+  // 中身が変わっても大きさの変わらない窓（見出しは止まったまま、中だけスクロール）
+  function fixedModal(cls, head, body) {
     const m = document.createElement('div');
     m.className = 'modal';
-    const ur = unseenCounts(true), uy = unseenCounts(false), dr = discCounts(true), dy = discCounts(false);
+    m.innerHTML = '<div class="box sm fixh ' + cls + '"><div class="bh">' + head + '<button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div><div class="bd">' + body + '</div></div>';
+    document.body.appendChild(m);
+    m.querySelector('#xr').onclick = () => m.remove();
+    m.onclick = (ev) => { if (ev.target === m) m.remove(); };
+    return m;
+  }
+  function cardsInfo(tab) {
+    tab = tab || 'rest';
     const sum = (c) => c.reduce((t, n) => t + n, 0);
+    const rr = restCounts(true), ry = restCounts(false), ur = usedCounts(true), uy = usedCounts(false);
+    const tabs = [['rest', '残り札'], ['used', '使用札']];
+    const panes = {
+      rest: '<p class="note">山札と、相手が持っているかもしれない札</p>' +
+        '<div class="lb">赤札 ' + sum(rr) + '枚</div><div class="pool">' + poolH(rr, true) + '</div>' +
+        '<div class="lb">黄札 ' + sum(ry) + '枚</div><div class="pool">' + poolH(ry) + '</div>',
+      used: '<p class="note">捨て札と、だれかの得点札になった札</p>' +
+        '<div class="lb">赤札 ' + sum(ur) + '枚</div><div class="pool">' + poolH(ur, true) + '</div>' +
+        '<div class="lb">黄札 ' + sum(uy) + '枚</div><div class="pool">' + poolH(uy) + '</div>',
+    };
+    const m = fixedModal('cards', '<b>札</b>', tabs.map(([k]) => '<div class="pane' + (k === tab ? ' on' : '') + '" data-k="' + k + '">' + panes[k] + '</div>').join(''));
+    m.querySelector('.bh').insertAdjacentHTML('afterend', '<div class="tabs">' + tabs.map(([k, n]) => '<button class="tb' + (k === tab ? ' on' : '') + '" data-k="' + k + '">' + n + '</button>').join('') + '</div>');
+    m.querySelectorAll('.tb').forEach((bt) => {
+      bt.onclick = () => m.querySelectorAll('.tb, .pane').forEach((x) => x.classList.toggle('on', x.dataset.k === bt.dataset.k));
+    });
+  }
+  // ---- バトルログ（各局のみんなの札と、勝った人の点） ----
+  function logInfo() {
     const hs = s.history.filter((h) => s.over || h.round < D.round);
     let rows = '';
     hs.forEach((h) => {
@@ -984,55 +1040,38 @@
         const cls = (h.cancel[i] ? 'dead' : '') + (h.win === p ? ' win' : '') + (h.played[i].r ? ' red' : ' yel');
         cells += '<td><span class="hc2 ' + cls + '">' + A.svg(a) + (a !== h.played[i].a ? '<i class="cpm">' + KJ[h.played[i].a] + '</i>' : '') + '</span></td>';
       }
-      const res = h.win >= 0 ? '<b>' + h.prizeTaken + '</b>' : '<small>持ち越し</small>';
+      const res = h.win >= 0 ? '<b>' + h.prizeTaken + '</b>' : '<small>持越</small>';
       rows += '<tr><th>' + (h.round + 1) + (h.double ? '<i class="seal gold">倍</i>' : '') + '</th>' + cells + '<td class="rs">' + res + '</td></tr>';
     });
-    const tabs = [['deck', '山'], ['disc', '捨て山'], ['hist', '出した札']];
-    const panes = {
-      deck: '<div class="lb">山の黄札（' + sum(uy) + '枚）</div><div class="pool">' + poolH(uy) + '</div>' +
-        '<div class="lb">山の赤札（' + sum(ur) + '枚）</div><div class="pool">' + poolH(ur, true) + '</div>',
-      disc: '<div class="lb">捨て山の赤札（' + sum(dr) + '枚）</div><div class="pool">' + poolH(dr, true) + '</div>' +
-        '<div class="lb">捨て山の黄札（' + sum(dy) + '枚）</div><div class="pool">' + poolH(dy) + '</div>',
-      hist: '<div class="lb">それぞれが出した札</div>' +
-        (rows ? '<table class="hist"><tr><th>局</th>' + range(s.n).map((p) => '<th' + (p === viewer ? ' class="me"' : '') + '>' + pname(p) + '</th>').join('') + '<th>点</th></tr>' + rows + '</table>' : '<span class="none">まだありません</span>'),
-    };
-    m.innerHTML = '<div class="box sm rec"><div class="bh"><b>記録</b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div>' +
-      '<div class="tabs">' + tabs.map(([k, n]) => '<button class="tb' + (k === tab ? ' on' : '') + '" data-k="' + k + '">' + n + '</button>').join('') + '</div>' +
-      tabs.map(([k]) => '<div class="pane' + (k === tab ? ' on' : '') + '" data-k="' + k + '">' + panes[k] + '</div>').join('') +
-      '</div>';
-    document.body.appendChild(m);
-    m.querySelectorAll('.tb').forEach((bt) => {
-      bt.onclick = (ev) => {
-        ev.stopPropagation();
-        m.querySelectorAll('.tb, .pane').forEach((x) => x.classList.toggle('on', x.dataset.k === bt.dataset.k));
-      };
-    });
-    m.onclick = () => m.remove();
+    fixedModal('rec', '<b>バトルログ</b>',
+      rows ? '<table class="hist"><tr><th>局</th>' + range(s.n).map((p) => '<th' + (p === viewer ? ' class="me"' : '') + '>' + pname(p) + '</th>').join('') + '<th>点</th></tr>' + rows + '</table>' : '<span class="none">まだありません</span>');
   }
 
   // ---- 画面 ----
   function gameScreen() {
     app.innerHTML = '<div class="game">' +
       '<header class="bar"><span class="rd" id="rd"></span><span class="sp"></span><button class="tot" id="tot" aria-label="通算成績"></button>' +
-      '<button class="ib" id="rec" aria-label="記録">' + IC.rec + '</button>' +
+      '<button class="ib" id="rec" aria-label="バトルログ">' + IC.rec + '</button>' +
       '<button class="ib' + (SPD === 2 ? ' on' : '') + '" id="spd" aria-label="速さ">' + IC.fast + '</button>' +
       '<button class="ib" id="hlp" aria-label="あそびかた">' + IC.help + '</button>' +
       '<button class="ib" id="quit" aria-label="やめる">' + IC.close + '</button></header>' +
+      '<div class="gsp t"></div>' +
       '<div class="board n' + s.n + '" id="board"></div>' +
       '<div class="tip" id="tip"></div>' +
       '<div class="hand" id="hand"></div>' +
+      '<div class="gsp b"></div>' +
       '<div class="ask" id="ask"></div></div>';
     $('#spd').onclick = () => { SPD = SPD === 2 ? 1 : 2; try { localStorage.setItem('juunien.spd', SPD); } catch (e) { /* 保存できなくても動く */ } $('#spd').classList.toggle('on', SPD === 2); };
     $('#hlp').onclick = openRules;
-    $('#rec').onclick = () => { if (s && D) recInfo(); };
+    $('#rec').onclick = () => { if (s && D) logInfo(); };
     $('#tot').onclick = () => playerPage('me');
     refreshTot();
     $('#quit').onclick = () => confirmBox('最初の画面にもどりますか？', 'もどる', setup);
     $('#board').addEventListener('click', (ev) => {
       const seat = ev.target.closest('.seat');
       if (seat && picking && picking.includes(+seat.dataset.p)) { act({ type: 'target', q: +seat.dataset.p }); return; }
-      if (ev.target.closest('#deck')) { recInfo('deck'); return; }
-      if (ev.target.closest('#disc')) { recInfo('disc'); return; }
+      if (ev.target.closest('#deck')) { cardsInfo('rest'); return; }
+      if (ev.target.closest('#disc')) { cardsInfo('used'); return; }
       const cd = ev.target.closest('.cd[data-a]');
       if (cd) { tip(+cd.dataset.a); return; }
       if (seat) seatInfo(+seat.dataset.p);
@@ -1156,7 +1195,7 @@
     let rd = -1;
     s.events.forEach((e) => {
       if (e.t === 'start') rd = e.round;
-      if (['take', 'uma', 'inu', 'tora', 'tatsu', 'snake', 'ushi', 'tori', 'saru'].includes(e.t)) {
+      if (['take', 'uma', 'inu', 'tora', 'tatsu', 'snake', 'ushi', 'tori', 'saru', 'usagi'].includes(e.t)) {
         const o = { r: rd + 1, t: e.t, p: e.p };
         if (e.q != null) o.q = e.q;
         if (e.c) o.a = e.c.a;
@@ -1165,6 +1204,7 @@
         if (e.gain != null) o.gain = e.gain;
         if (e.t === 'tori') o.redraw = !!e.old;
         if (e.t === 'saru') o.a = e.a;
+        if (e.t === 'usagi' && e.score) o.a = e.score.a;
         fx.push(o);
       }
     });
@@ -1243,36 +1283,38 @@
 
   // マイページ（相手の席からは、その人のページ）
   async function playerPage(id, nf) {
-    nf = nf || 0;
+    nf = nf === 3 || nf === 4 || nf === 5 ? nf : NP(); // 順位の重みが人数で違うので、人数ごとにだけ出す
+
     document.querySelectorAll('.modal.pp').forEach((x) => x.remove());
     const m = document.createElement('div');
     m.className = 'modal pp';
-    m.innerHTML = '<div class="box sm mypage"><div class="bh"><b>' + esc(nameOfId(id)) + '</b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div><div class="none">読み込んでいます…</div></div>';
+    m.innerHTML = '<div class="box sm fixh mypage"><div class="bh"><b>' + esc(nameOfId(id)) + '</b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div><div class="bd"><div class="none">読み込んでいます…</div></div></div>';
     document.body.appendChild(m);
     m.querySelector('#xr').onclick = () => m.remove();
     const all = await loadRecs();
     if (!m.isConnected) return;
-    const list = nf ? all.filter((g) => g.scores.length === nf) : all;
+    const list = all.filter((g) => g.scores.length === nf);
     const st = statsOf(list, id);
-    const maxN = Math.max(3, nf || st.gs.reduce((t, o) => Math.max(t, o.n), 3));
+    const maxN = nf;
     const fav = favCard(st, 10);
     const isMe = id === 'me';
     let h = '<div class="bh"><b>' + (isMe ? 'マイページ' : esc(nameOfId(id)) + 'のページ') + '</b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div>';
     const avA = [G.A.USHI, G.A.TORA, G.A.USAGI, G.A.TATSU][(+String(id).slice(3) - 1)];
     h += '<div class="pf"><div class="av' + (isMe ? ' me' : '') + '">' + (isMe ? '<b>宴</b>' : A.svg(avA != null ? avA : G.A.NE)) + '</div><div class="pn"><b id="pnm">' + esc(nameOfId(id)) + '</b>' +
       (isMe ? '<button class="btn sm" id="edn">名前を変える</button>' : '<small>CPU</small>') + '</div></div>';
-    h += '<div class="tabs">' + [[0, 'すべて'], [3, '3人'], [4, '4人'], [5, '5人']].map(([k, t]) => '<button class="tb' + (k === nf ? ' on' : '') + '" data-nf="' + k + '">' + t + '</button>').join('') + '</div>';
+    h += '<div class="tabs">' + [[3, '3人'], [4, '4人'], [5, '5人']].map(([k, t]) => '<button class="tb' + (k === nf ? ' on' : '') + '" data-nf="' + k + '">' + t + '</button>').join('') + '</div><div class="bd">';
     h += '<div class="kpi"><div><small>対局</small><b>' + st.n + '</b><i>戦</i></div><div><small>平均順位</small><b>' + (st.n ? st.avg.toFixed(2) : '-') + '</b></div>' +
       '<div><small>1位率</small><b>' + (st.n ? Math.round(st.first * 100 / st.n) : 0) + '</b><i>%</i></div><div><small>通算</small><b>' + fmtPt(st.tot) + '</b><i>点</i></div></div>';
-    h += '<div class="lb">直近の成績（最大20戦）</div>' + rankChart(st, maxN);
+    h += '<div class="lb">直近20戦の順位</div>' + rankChart(st, maxN);
     h += '<div class="pr2"><div class="half"><div class="lb">順位の割合</div>' + (rankBars(st, maxN) || '<div class="none">-</div>') + '</div>' +
-      '<div class="half fav"><div class="lb">よく使う札<small>（最近10戦）</small></div>' + (fav ? '<div class="fc">' + cardH({ a: fav.a, r: true }) + '<small>' + fav.c + '回</small></div>' : '<div class="none">-</div>') + '</div></div>';
+      '<div class="half fav"><div class="lb">よく使う札</div>' + (fav ? '<div class="fc">' + cardH({ a: fav.a, r: true }) + '<small>最近10戦で' + fav.c + '回</small></div>' : '<div class="none">-</div>') + '</div></div>';
     const recent = st.gs.slice(-10).reverse();
     if (recent.length) {
-      h += '<div class="lb">最近の対局（タップで各局）</div><div class="glist">' + recent.map((o, k) =>
-        '<button class="gi r' + (o.rank === 1 ? 1 : o.rank === o.n ? 4 : 2) + '" data-k="' + k + '"><b>' + o.rank + '位</b><span>' + o.n + '人・' + esc(String(o.g.at || '')) + '</span><i>' + o.sc + '点<small>+' + fmtPt(o.rp) + '</small></i></button>').join('') + '</div>';
+      h += '<div class="lb">最近の対局（押すと各局）</div><div class="glist">' + recent.map((o, k) =>
+        '<button class="gi r' + (o.rank === 1 ? 1 : o.rank === o.n ? 4 : 2) + '" data-k="' + k + '"><b>' + o.rank + '位</b><span>' + esc(String(o.g.at || '')) + '</span><i>' + o.sc + '点<small>+' + fmtPt(o.rp) + '</small></i></button>').join('') + '</div>';
     }
-    if (isMe && nf) h += '<div class="lb">順位点 ' + ptsText(nf) + '（同点は等分）</div>';
+    if (isMe) h += '<div class="lb">順位点 ' + ptsText(nf) + '（同点は等分）</div>';
+    h += '</div>';
     m.querySelector('.box').innerHTML = h;
     m.querySelector('#xr').onclick = () => m.remove();
     m.querySelectorAll('[data-nf]').forEach((b) => { b.onclick = () => playerPage(id, +b.dataset.nf); });
@@ -1301,9 +1343,10 @@
     const el = $('#tot');
     if (!el || !window.JRec) return;
     const g0 = gen;
-    const st = statsOf(await loadRecs(), 'me');
+    const n = NP();
+    const st = statsOf((await loadRecs()).filter((g) => g.scores.length === n), 'me');
     if (g0 !== gen || !el.isConnected) return;
-    el.innerHTML = '<small>通算' + st.n + '戦</small><b>' + fmtPt(st.tot) + '</b><small>点</small>';
+    el.innerHTML = '<small>' + n + '人 ' + st.n + '戦</small><b>' + fmtPt(st.tot) + '</b><small>点</small>';
   }
 
   // 1戦の結果の後に挟む、通算ポイントの画面（同じ人数の対局の通算）
@@ -1347,11 +1390,11 @@
       const res = rd.win >= 0 ? esc(recName(g, num(rd.win))) + ' ' + num(rd.pts) : (rd.tie ? '同点' : '相殺') + '・持ち越し';
       return '<tr><th>' + num(rd.r) + (rd.dbl ? '<i class="seal gold">倍</i>' : '') + '<small>親 ' + esc(recName(g, num(rd.oya))) + '</small></th>' + cells + '<td class="rs">' + res + '</td></tr>';
     }).join('');
-    m.innerHTML = '<div class="box sm rec2"><div class="bh"><b>' + n + '人の対局</b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div>' +
+    m.innerHTML = '<div class="box sm fixh rec2"><div class="bh"><b>' + n + '人の対局</b><button class="ib" id="xr" aria-label="閉じる">' + IC.close + '</button></div><div class="bd">' +
       '<div class="lb"></div>' +
       '<table class="hist games"><tr><th>局</th>' + P.map((p) => '<th>' + esc(recName(g, p)) + '</th>').join('') + '<th>勝ち</th></tr>' + rows + '</table>' +
       '<div class="lb">結果</div><table class="hist sum"><tr><th></th><th>素点</th><th>順位</th><th>順位点</th><th>合計</th></tr>' +
-      P.map((p) => '<tr class="' + (idsOf(g)[p] === 'me' ? 'me' : '') + '"><th>' + esc(recName(g, p)) + '</th><td>' + num(g.scores[p]) + '</td><td>' + num(g.rank[p]) + '</td><td>' + fmtPt(num(g.rankPts && g.rankPts[p])) + '</td><td><b>' + fmtPt(num(g.scores[p]) + num(g.rankPts && g.rankPts[p])) + '</b></td></tr>').join('') + '</table></div>';
+      P.map((p) => '<tr class="' + (idsOf(g)[p] === 'me' ? 'me' : '') + '"><th>' + esc(recName(g, p)) + '</th><td>' + num(g.scores[p]) + '</td><td>' + num(g.rank[p]) + '</td><td>' + fmtPt(num(g.rankPts && g.rankPts[p])) + '</td><td><b>' + fmtPt(num(g.scores[p]) + num(g.rankPts && g.rankPts[p])) + '</b></td></tr>').join('') + '</table></div></div>';
     m.querySelector('.lb').textContent = String(g.at || '');
     document.body.appendChild(m);
     m.querySelector('#xr').onclick = () => m.remove();
