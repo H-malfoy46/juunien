@@ -145,25 +145,22 @@
   }
   function canPlay() { return !busy && s && !s.over && s.phase === 'play' && G.current(s) === viewer && !cfg.cpu[viewer]; }
 
-  // 画面の割り付け: 手札は3段分の高さをいつも取っておき、盤・説明の枠・手札の位置が動かないようにする。
-  // 画面の高さに収まらない時は、先に盤を、次に手札の札を小さくする
+  // 画面の割り付け: 盤は画面の幅いっぱい（前のまま）。手札の場所は、いつも3段分の高さを取っておき、
+  // 札の枚数が変わっても盤・説明の枠・手札の場所が動かないようにする（札の大きさ・並び方は前のまま）
   const GAPX = 5, GAPY = 6, HPAD = 10, CARD_H = 1.4;
   function fitLayout(cols) {
-    const g = $('.game'), el = $('#hand'), bar = $('.bar'), tp = $('#tip');
-    if (!g || !el || !bar || !tp) return;
+    const g = $('.game'), el = $('#hand'), bar = $('.bar'), tp = $('#tip'), bd = $('#board');
+    if (!g || !el || !bar || !tp || !bd) return;
     const cs = getComputedStyle(g);
     const W = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const H = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - bar.offsetHeight - tp.offsetHeight - HPAD - GAPY * 2 - 8;
-    let cw = Math.min(68, (W - GAPX * (cols - 1)) / cols);
-    let bw = W;
-    if (bw * 0.96 + 3 * cw * CARD_H > H) {
-      bw = Math.max(280, (H - 3 * cw * CARD_H) / 0.96);
-      if (bw * 0.96 + 3 * cw * CARD_H > H) cw = Math.max(36, (H - bw * 0.96) / (3 * CARD_H));
-    }
-    g.style.setProperty('--bw', Math.floor(bw) + 'px');
+    const avail = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - bar.offsetHeight - tp.offsetHeight - bd.offsetHeight - 2;
+    const w6 = Math.min(68, (W - GAPX * 5) / 6); // 1段6枚の時の札の幅（前と同じ）
+    let rowH = w6 * CARD_H;
+    if (HPAD + 3 * rowH + GAPY * 2 > avail) rowH = Math.max(40, (avail - HPAD - GAPY * 2) / 3); // 画面が低い時だけ札を少し小さく
+    const cw = Math.min(rowH / CARD_H, (W - GAPX * (cols - 1)) / cols, 68);
     el.style.setProperty('--cols', cols);
     el.style.setProperty('--cw', Math.floor(cw) + 'px');
-    el.style.height = Math.ceil(HPAD + 3 * Math.floor(cw) * CARD_H + GAPY * 2) + 'px';
+    el.style.height = Math.floor(HPAD + 3 * rowH + GAPY * 2) + 'px';
   }
 
   function renderHand() {
@@ -172,7 +169,7 @@
     if (!handVisible()) { el.innerHTML = ''; fitLayout(6); return; }
     const hand = s.hands[viewer];
     const idx = hand.map((c, i) => i).sort((x, y) => (hand[x].a - hand[y].a) || (hand[y].r - hand[x].r));
-    const cols = Math.max(6, Math.ceil(hand.length / 3)); // 1段6枚・3段まで（19枚を超えたら1段の枚数を増やす）
+    const cols = Math.min(8, Math.max(6, Math.ceil(hand.length / 2))); // 1段は8枚まで。それ以上は3段目へ
     fitLayout(cols);
     el.innerHTML = idx.map((i) => '<button class="hb' + (sel === i ? ' sel' : '') + '" data-i="' + i + '" aria-label="' + KJ[hand[i].a] + '">' + cardH(hand[i]) + '</button>').join('');
     el.classList.toggle('live', canPlay());
@@ -182,7 +179,7 @@
     const t = $('#tip');
     if (!t) return;
     if (a == null) { t.innerHTML = '<span class="tx"></span>' + (extra || ''); return; }
-    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b><span class="sk">' + G.hint(a, NP()) + '</span></span>' + (extra || '');
+    t.innerHTML = '<span class="tx"><b>' + KJ[a] + '<i class="nb">' + NUM[a] + '</i></b><span class="sk">' + G.hint(a, NP()).split('\n').map((l) => '<span class="ln">' + l + '</span>').join('') + '</span></span>' + (extra || '');
   }
 
   // ---- 動き ----
@@ -1147,7 +1144,7 @@
       sel = i;
       snd('ui_select');
       hand.querySelectorAll('.hb').forEach((x) => x.classList.toggle('sel', +x.dataset.i === i));
-      tip(c.a, '<button class="btn pri go" id="go">出す</button>');
+      tip(c.a, '<button class="btn pri go" id="go">勝負</button>');
       $('#go').onclick = playSel;
     });
     hand.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -1155,7 +1152,7 @@
       const b = ev.target.closest('[data-i]');
       if (!b) return;
       clearTimeout(lp);
-      lp = setTimeout(() => { const c = s.hands[viewer][+b.dataset.i]; if (c) tip(c.a, sel != null && canPlay() ? '<button class="btn pri go" id="go">出す</button>' : ''); const g = $('#go'); if (g) g.onclick = playSel; }, 450);
+      lp = setTimeout(() => { const c = s.hands[viewer][+b.dataset.i]; if (c) tip(c.a, sel != null && canPlay() ? '<button class="btn pri go" id="go">勝負</button>' : ''); const g = $('#go'); if (g) g.onclick = playSel; }, 450);
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => hand.addEventListener(n, () => clearTimeout(lp)));
   }

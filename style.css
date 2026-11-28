@@ -619,3 +619,15 @@ body:has(.game) { position: fixed; inset: 0; width: 100%; }
 .tip, .bar { flex: none; }
 /* 席の窓: 点数の右に閉じるボタン */
 .modal .bhr { display: flex; align-items: center; gap: 6px; }
+/* ==== 2026-11-29 その5 ==== */
+/* 盤は前の大きさ（画面の幅いっぱい） */
+.game .board { max-width: max(300px, calc((100vh - 330px) / .92)); }
+.hand { overflow: hidden; }
+/* 能力の枠: 本人の文言を決めた位置で改行し、1行ずつ必ず1行に収める（字の大きさは枠の幅で決まる） */
+.tip { height: 62px; gap: 6px; }
+.tip .tx { container-type: inline-size; display: flex; align-items: center; gap: 7px; padding: 5px 8px; }
+.tip .tx b { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .95rem; line-height: 1; padding-top: 0; }
+.tip .tx b .nb { margin: 0; }
+.tip .tx .sk { display: flex; flex-direction: column; justify-content: center; padding-top: 0; font-size: min(12.5px, calc((100cqw - 30px) / 24.5)); line-height: 1.38; letter-spacing: -.01em; }
+.tip .tx .ln { display: block; white-space: nowrap; }
+.tip .go { min-width: 0; width: 58px; padding: 0; height: 100%; font-size: .95rem; letter-spacing: .05em; }
