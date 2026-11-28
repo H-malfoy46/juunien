@@ -631,3 +631,7 @@ body:has(.game) { position: fixed; inset: 0; width: 100%; }
 .tip .tx .sk { display: flex; flex-direction: column; justify-content: center; padding-top: 0; font-size: min(12.5px, calc((100cqw - 30px) / 24.5)); line-height: 1.38; letter-spacing: -.01em; }
 .tip .tx .ln { display: block; white-space: nowrap; }
 .tip .go { min-width: 0; width: 58px; padding: 0; height: 100%; font-size: .95rem; letter-spacing: .05em; }
+/* 名前と数字は横に並べる（文は2行目も文の頭にそろえる） */
+.tip .tx b { flex-direction: row; align-items: center; gap: 0; align-self: flex-start; padding-top: .3em; }
+.tip .tx b .nb { margin-left: .25em; }
+.tip .tx .sk { font-size: min(12.5px, calc((100cqw - 54px) / 24.5)); }

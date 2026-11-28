@@ -154,13 +154,12 @@
     const cs = getComputedStyle(g);
     const W = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const avail = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - bar.offsetHeight - tp.offsetHeight - bd.offsetHeight - 2;
-    const w6 = Math.min(68, (W - GAPX * 5) / 6); // 1段6枚の時の札の幅（前と同じ）
-    let rowH = w6 * CARD_H;
-    if (HPAD + 3 * rowH + GAPY * 2 > avail) rowH = Math.max(40, (avail - HPAD - GAPY * 2) / 3); // 画面が低い時だけ札を少し小さく
-    const cw = Math.min(rowH / CARD_H, (W - GAPX * (cols - 1)) / cols, 68);
+    const w6 = Math.min(68, (W - GAPX * 5) / 6); // 1段6枚の時の札の幅（横いっぱい・前と同じ）
+    const cw = Math.min(68, (W - GAPX * (cols - 1)) / cols); // 7枚・8枚の段は自動で小さく
+    const need = HPAD + 3 * w6 * CARD_H + GAPY * 2; // 3段分
     el.style.setProperty('--cols', cols);
     el.style.setProperty('--cw', Math.floor(cw) + 'px');
-    el.style.height = Math.floor(HPAD + 3 * rowH + GAPY * 2) + 'px';
+    el.style.height = Math.floor(Math.min(need, avail + parseFloat(cs.paddingBottom))) + 'px'; // 足りない時は下の余白まで使う
   }
 
   function renderHand() {
@@ -1116,6 +1115,7 @@
       '<div class="hand" id="hand"></div>' +
       '<div class="gsp b"></div>' +
       '<div class="ask" id="ask"></div></div>';
+    tip(null); fitLayout(6); // 最初の1回目から高さを決めて、画面ができた直後にガタッと動かないようにする
     $('#spd').onclick = () => { SPD = SPD === 2 ? 1 : 2; try { localStorage.setItem('juunien.spd', SPD); } catch (e) { /* 保存できなくても動く */ } $('#spd').classList.toggle('on', SPD === 2); };
     $('#hlp').onclick = openRules;
     $('#rec').onclick = () => { if (s && D) logInfo(); };
@@ -1144,7 +1144,7 @@
       sel = i;
       snd('ui_select');
       hand.querySelectorAll('.hb').forEach((x) => x.classList.toggle('sel', +x.dataset.i === i));
-      tip(c.a, '<button class="btn pri go" id="go">勝負</button>');
+      tip(c.a, '<button class="btn pri go" id="go">召喚</button>');
       $('#go').onclick = playSel;
     });
     hand.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -1152,7 +1152,7 @@
       const b = ev.target.closest('[data-i]');
       if (!b) return;
       clearTimeout(lp);
-      lp = setTimeout(() => { const c = s.hands[viewer][+b.dataset.i]; if (c) tip(c.a, sel != null && canPlay() ? '<button class="btn pri go" id="go">勝負</button>' : ''); const g = $('#go'); if (g) g.onclick = playSel; }, 450);
+      lp = setTimeout(() => { const c = s.hands[viewer][+b.dataset.i]; if (c) tip(c.a, sel != null && canPlay() ? '<button class="btn pri go" id="go">召喚</button>' : ''); const g = $('#go'); if (g) g.onclick = playSel; }, 450);
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => hand.addEventListener(n, () => clearTimeout(lp)));
   }
