@@ -2,14 +2,14 @@
    ・ネットにつながる時は、いつも最新を取りに行き、取れた物をスマホに保存し直す
    ・つながらない時だけ、保存しておいた物を使う
    更新を出したら VERSION を1つ上げる（古い保存を消すため） */
-const VERSION = 'juunien-v4';
+const VERSION = 'juunien-v5';
 const FILES = [
   './', 'index.html', 'rules.html', 'style.css', 'common.js', 'art.js', 'engine.js', 'sound.js', 'record.js', 'ui.js',
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -24,7 +24,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(req)
+    // ブラウザの一時保存（GitHub は10分持たせる）を使わず、毎回サイトに「変わったか」を確かめる
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
         return res;
